@@ -7,6 +7,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). C
 ### Añadido
 - `python -m mexcsim --nueva-clave`: el operador fija su propia clave de acceso (mínimo 8 caracteres).
 - `scripts/listar_activos.py`: lista posiciones abiertas, órdenes pendientes e instrumentos observados desde PowerShell.
+- `docs/evidencia_operador/`: operaciones y PnL del bot del operador (46 operaciones, datos reales de MEXC), incluidas en el README (sección 3.1).
 
 ### Corregido
 - La clave de acceso ignora espacios, saltos de línea y la marca BOM que añade el Bloc de notas.

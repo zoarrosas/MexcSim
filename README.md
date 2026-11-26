@@ -74,7 +74,7 @@ git checkout v1.0.0
 | Simulación de ejecución realista | ✅ Libro real, parciales, órdenes en reposo, funding, liquidación aproximada |
 | Riesgo configurable | ✅ 13 parámetros elegidos por el operador |
 | Contabilidad exacta | ✅ Decimal, libro mayor, invariantes verificados |
-| Operaciones y PnL | ✅ Ver [evidencia](#3-evidencia-datos-reales-operaciones-y-pnl) |
+| Operaciones y PnL | ✅ Demostración (22 operaciones) y bot del operador (46 operaciones): ver [evidencia](#3-evidencia-datos-reales-operaciones-y-pnl) |
 | Aprendizaje automático verificable | ✅ Cadena completa; los candidatos se aceptan o rechazan con controles explícitos |
 | Dashboard integrado | ✅ 7 vistas en español |
 | Arranque, pausa y recuperación | ✅ Lanzador, cierre ordenado, conciliación y huecos registrados |
@@ -128,6 +128,47 @@ La evidencia sale de una **sesión de demostración** con datos públicos reales
 
 La tabla completa de las 22 operaciones (entrada, salida, motivo, comisiones, funding y PnL) está en [docs/evidencia/resumen.md](docs/evidencia/resumen.md).
 <!-- EVIDENCIA:FIN -->
+
+### 3.1 Operaciones del bot del operador
+
+Además de la demostración, el bot del propio operador (su carpeta de datos `%LOCALAPPDATA%\MexcSim`, con sus propios parámetros) operó con datos reales de MEXC. Su evidencia está en [docs/evidencia_operador/](docs/evidencia_operador/) y se generó con:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\exportar_reporte.py --out docs\evidencia_operador
+```
+
+**Periodo:** 26/11/2026, 19:07–22:16 UTC, 3 sesiones del proceso. Política `reglas_tendencia_v1`, capital virtual de 1000 USDT, máximo 12 posiciones simultáneas.
+
+| Métrica | Valor |
+|---|---|
+| Velas de 1 min almacenadas | 156 923 (142 instrumentos) |
+| Operaciones | **46** (34 cerradas + 12 abiertas al exportar) |
+| Ejecuciones contra el libro real | 87 |
+| **PnL total** | **+0,6716 USDT (+0,067 %)** · patrimonio 1000,6716 |
+| PnL realizado (neto de comisiones) | −0,2792 USDT |
+| PnL no realizado (12 abiertas) | +0,9508 USDT |
+| Comisiones pagadas | 0,9854 USDT |
+| Drawdown máximo de la curva | 0,15 % |
+| Tasa de acierto (cerradas) | 44,1 % (15 de 34) · factor de beneficio 0,94 |
+| Invariantes contables | correctos |
+
+| Motivo de salida | Operaciones | PnL neto (USDT) |
+|---|---|---|
+| Objetivo | 7 | +2,8849 |
+| Tiempo máximo | 7 | +1,2348 |
+| Stop | 8 | −2,5182 |
+| Reversión | 12 | −1,8807 |
+
+| Mercado | Cerradas | PnL neto (USDT) |
+|---|---|---|
+| Futuros | 23 | +0,1180 |
+| Spot | 11 | −0,3971 |
+
+![Curva de patrimonio del bot del operador](docs/evidencia_operador/patrimonio.svg)
+
+Tabla completa de las 46 operaciones: [docs/evidencia_operador/resumen.md](docs/evidencia_operador/resumen.md).
+
+**Lectura:** las salidas por objetivo y por tiempo ganan, y las de stop y reversión pierden. Antes de costos, el resultado neto de las cerradas es casi neutro; las comisiones (≈0,99 USDT) son el principal freno. Es un hallazgo concreto para ajustar la política (por ejemplo, la regla de reversión). Tres horas no demuestran rentabilidad.
 
 > Los parámetros de la demostración se eligieron solo para verificar el sistema; **no son una recomendación**. Un PnL de una sesión corta no demuestra rentabilidad: ver [limitaciones](#19-limitaciones-conocidas).
 
