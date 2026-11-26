@@ -57,7 +57,13 @@ if ($h) {
 
 # --- abrir dashboard con inicio de sesión de un solo uso --------------------
 if (-not $NoBrowser) {
-    $tok = (Get-Content (Join-Path $DataDir "auth_token.txt") -Raw).Trim()
+    $tokFile = Join-Path $DataDir "auth_token.txt"
+    if (-not (Test-Path $tokFile)) {
+        Fail ("No existe $tokFile, pero hay una instancia en el puerto $Port. Probablemente se inició desde otro usuario " +
+              "o entorno con otra carpeta de datos. Ciérrala (Apagar sistema en su dashboard, o termina el proceso PID $($h.pid)) " +
+              "y vuelve a ejecutar este lanzador.")
+    }
+    $tok = (Get-Content $tokFile -Raw).Trim()
     try {
         $n = (Invoke-RestMethod "$Base/api/auth/once" -Method Post -Headers @{ Authorization = "Bearer $tok" } -TimeoutSec 5).nonce
         Start-Process "$Base/auth/once/$n"
