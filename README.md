@@ -52,12 +52,12 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 
 | Versión | Fecha | Commit | Avance |
 |---|---|---|---|
-| **0.1.0** | 2026-11-26 | `d3e77f4` | Núcleo: cliente MEXC de solo lectura, almacenamiento, motor, políticas, riesgo, simulador, contabilidad, cadena de ML y 26 pruebas. |
-| **0.2.0** | 2026-11-26 | `a2a2e59` | Dashboard web (7 vistas), terminal de velas, cerebro 3D y lanzador de Windows. |
-| **1.0.0** | 2026-11-26 | `c9179e8` | Verificación con datos reales de MEXC: 5 fallos encontrados y corregidos, pruebas de API y en vivo, documentación técnica. |
-| **1.0.1** | 2026-11-26 | `43dcf27` | Lanzador con mensajes accionables. |
-| **1.1.0** | 2026-11-26 | `66edd4b` | Exportación de evidencia (operaciones y PnL), README completo, CHANGELOG, presentación ejecutiva. |
-| **1.1.1** | 2026-11-26 | `f2ce047` | Clave de acceso propia, listado de activos desde PowerShell, mensajes claros en formularios, evidencia del bot del operador. |
+| **0.1.0** | 2026-11-26 | `cfc7632` | Núcleo: cliente MEXC de solo lectura, almacenamiento, motor, políticas, riesgo, simulador, contabilidad, cadena de ML y 26 pruebas. |
+| **0.2.0** | 2026-11-26 | `4494fe7` | Dashboard web (7 vistas), terminal de velas, cerebro 3D y lanzador de Windows. |
+| **1.0.0** | 2026-11-26 | `b13bf8f` | Verificación con datos reales de MEXC: 5 fallos encontrados y corregidos, pruebas de API y en vivo, documentación técnica. |
+| **1.0.1** | 2026-11-26 | `f15aa5b` | Lanzador con mensajes accionables. |
+| **1.1.0** | 2026-11-26 | `17507b8` | Exportación de evidencia (operaciones y PnL), README completo, CHANGELOG, presentación ejecutiva. |
+| **1.1.1** | 2026-11-26 | `c402dde` | Clave de acceso propia, listado de activos desde PowerShell, mensajes claros en formularios, evidencia del bot del operador. |
 | **1.2.0** | 2026-11-26 | etiqueta `v1.2.0` | Alineación con la rúbrica: indicadores EMA en la gráfica, estados de carga y error, diagrama de flujos REST/WebSocket, autoevaluación por criterio. |
 
 El detalle de cada versión está en [CHANGELOG.md](CHANGELOG.md). Cada versión tiene su etiqueta Git:
