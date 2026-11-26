@@ -2,7 +2,7 @@
 
 **Sistema de análisis de mercados, aprendizaje automático y trading simulado con datos públicos reales de MEXC** (spot y futuros perpetuos).
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.1.0-blue) ![Python](https://img.shields.io/badge/Python-3.12.10-3776AB) ![Pruebas](https://img.shields.io/badge/pruebas-33%20fixtures%20%2B%204%20en%20vivo-success) ![Modo](https://img.shields.io/badge/modo-SIMULADO-orange)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.1.1-blue) ![Python](https://img.shields.io/badge/Python-3.12.10-3776AB) ![Pruebas](https://img.shields.io/badge/pruebas-37%20fixtures%20%2B%204%20en%20vivo-success) ![Modo](https://img.shields.io/badge/modo-SIMULADO-orange)
 
 > **Nunca opera con dinero real.** Solo usa endpoints **públicos** de lectura de MEXC. No hay claves API, firmas ni endpoints de órdenes en el código. Saldos, órdenes y ejecuciones pertenecen al simulador local.
 
@@ -43,7 +43,7 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 | **Problema** | Probar estrategias de trading sin arriesgar dinero y con resultados creíbles: datos reales, costos reales y decisiones trazables. |
 | **Solución** | Un motor local que usa datos públicos reales, registra cada decisión con sus motivos y simula la ejecución con contabilidad exacta. |
 | **Diferenciadores** | Ejecución contra el libro real; contabilidad decimal con invariantes verificados; decisiones idénticas en interfaz y motor; ML con validación cronológica y controles de aceptación; recuperación tras reinicios sin duplicar operaciones. |
-| **Estado** | Versión **1.1.0**, operativa y verificada con datos reales de MEXC (ver [sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)). |
+| **Estado** | Versión **1.1.1**, operativa y verificada con datos reales de MEXC (ver [sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)). |
 | **Presentación** | Presentación ejecutiva de 14 diapositivas entregada junto con este repositorio. |
 
 ## 2. Versiones y avances
@@ -54,7 +54,8 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 | **0.2.0** | 2026-11-26 | `a2a2e59` | Dashboard web (7 vistas), terminal de velas, cerebro 3D y lanzador de Windows. |
 | **1.0.0** | 2026-11-26 | `c9179e8` | Verificación con datos reales de MEXC: 5 fallos encontrados y corregidos, pruebas de API y en vivo, documentación técnica. |
 | **1.0.1** | 2026-11-26 | `43dcf27` | Lanzador con mensajes accionables. |
-| **1.1.0** | 2026-11-26 | etiqueta `v1.1.0` | Exportación de evidencia (operaciones y PnL), README completo, CHANGELOG, presentación ejecutiva. |
+| **1.1.0** | 2026-11-26 | `66edd4b` | Exportación de evidencia (operaciones y PnL), README completo, CHANGELOG, presentación ejecutiva. |
+| **1.1.1** | 2026-11-26 | etiqueta `v1.1.1` | Clave de acceso propia, listado de activos desde PowerShell, mensajes claros en formularios. |
 
 El detalle de cada versión está en [CHANGELOG.md](CHANGELOG.md). Cada versión tiene su etiqueta Git:
 
@@ -78,7 +79,7 @@ git checkout v1.0.0
 | Dashboard integrado | ✅ 7 vistas en español |
 | Arranque, pausa y recuperación | ✅ Lanzador, cierre ordenado, conciliación y huecos registrados |
 | Seguridad | ✅ Solo lectura, autenticación local, CSRF, CSP |
-| Pruebas | ✅ 33 con fixtures + 4 con datos en vivo |
+| Pruebas | ✅ 37 con fixtures + 4 con datos en vivo |
 
 ## 3. Evidencia: datos reales, operaciones y PnL
 
@@ -339,7 +340,7 @@ Todas las rutas requieren sesión, excepto `health` y la autenticación. Las de 
 
 | Conjunto | Resultado | Cubre |
 |---|---|---|
-| Fixtures, sin red (`tests/`) | **33 aprobadas** | Simulador, contabilidad, riesgo, motor, reapertura, duplicados, desconexión, pausa, ML, API, autenticación, coherencia entre interfaz y diarios, y exportación de evidencia |
+| Fixtures, sin red (`tests/`) | **37 aprobadas** | Simulador, contabilidad, riesgo, motor, reapertura, duplicados, desconexión, pausa, ML, API, autenticación, clave propia, coherencia entre interfaz y diarios, y exportación de evidencia |
 | En vivo (`-m live`) | **4 aprobadas** | Catálogos, precios, profundidad, reloj, velas cerradas y funding actuales de MEXC |
 
 Evidencia y fallos corregidos en [docs/PRUEBAS.md](docs/PRUEBAS.md).
@@ -379,7 +380,7 @@ Evidencia y fallos corregidos en [docs/PRUEBAS.md](docs/PRUEBAS.md).
 │   ├── strategy.py · risk.py · simulator.py · accounting.py · db.py · config.py
 │   ├── ml/                   features.py · train.py · manager.py
 │   └── web/                  index.html · app.js · charts.js · brain.js · styles.css · login.*
-├── scripts/exportar_reporte.py
+├── scripts/                  exportar_reporte.py (evidencia de PnL) · listar_activos.py
 ├── tests/                    pruebas con fixtures y en vivo
 └── docs/                     MEXC_API · POLITICAS · SIMULADOR · APRENDIZAJE · PRUEBAS · evidencia/
 ```

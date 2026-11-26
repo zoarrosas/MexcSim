@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Cada versión tiene su etiqueta Git (`git tag`).
 
+## [1.1.1] — 2026-11-26 · Ajustes de uso
+
+### Añadido
+- `python -m mexcsim --nueva-clave`: el operador fija su propia clave de acceso (mínimo 8 caracteres).
+- `scripts/listar_activos.py`: lista posiciones abiertas, órdenes pendientes e instrumentos observados desde PowerShell.
+
+### Corregido
+- La clave de acceso ignora espacios, saltos de línea y la marca BOM que añade el Bloc de notas.
+- Los campos vacíos del formulario dicen «Falta …» en lugar de «Valor inválido».
+
 ## [1.1.0] — 2026-11-26 · Entrega académica
 
 ### Añadido

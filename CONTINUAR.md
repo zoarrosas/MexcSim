@@ -28,7 +28,7 @@ Ver `git log`. Principales:
 
 ## Pruebas
 
-- `.\.venv\Scripts\python.exe -m pytest -q`: 33 aprobadas, con fixtures.
+- `.\.venv\Scripts\python.exe -m pytest -q`: 37 aprobadas, con fixtures.
 - `.\.venv\Scripts\python.exe -m pytest -q -m live tests\test_live.py`: 4 aprobadas contra MEXC real.
 
 Detalle en `docs/PRUEBAS.md`.
