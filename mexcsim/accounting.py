@@ -19,7 +19,11 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from .db import Database, now_ms
-from .simulator import Broker, D, D0, fmt
+from .simulator import Broker, D, D0, Q8, fmt
+
+
+def f8(x) -> str:
+    return fmt(D(x).quantize(Q8))
 
 
 def day_start_ms(ts: int) -> int:
@@ -64,9 +68,9 @@ def valuation(db: Database, broker: Broker, price_fn, now: int | None = None, st
         unreal_net_total += unreal
         exposure_sym[f"{p['market']}:{p['symbol']}"] += notional
         exposure_base[p["base"]] += notional
-        positions.append({**p, "mark": fmt(mark), "unrealized": fmt(unreal), "notional": fmt(notional),
+        positions.append({**p, "mark": f8(mark), "unrealized": f8(unreal), "notional": f8(notional),
                           "stale": is_stale, "price_age_ms": age,
-                          "pnl_pct": fmt((unreal / (D(p["cost_basis"]) if p["market"] == "spot" else D(p["margin"]) or 1) * 100)
+                          "pnl_pct": f8((unreal / (D(p["cost_basis"]) if p["market"] == "spot" else D(p["margin"]) or 1) * 100)
                                          .quantize(Decimal("0.01"))) if (D(p["cost_basis"]) or D(p["margin"])) else "0"})
     s, f = accs["spot"], accs["futuros"]
     equity = s["cash"] + s["reserved"] + spot_value + f["cash"] + unreal_fut
@@ -87,21 +91,21 @@ def valuation(db: Database, broker: Broker, price_fn, now: int | None = None, st
     daily = equity - day_ref - adj_today
     return {
         "inicializada": True, "ts": now,
-        "patrimonio": fmt(equity), "capital_aportado": fmt(deposits),
-        "resultado_acumulado": fmt(equity - deposits),
-        "resultado_diario": fmt(daily), "dia_utc_desde": ds,
-        "resultado_realizado": fmt(realized),
-        "resultado_no_realizado": fmt(unreal_net_total),
-        "comisiones": fmt(fees), "funding": fmt(funding),
-        "spot": {"efectivo": fmt(s["cash"]), "reservado": fmt(s["reserved"]), "valor_posiciones": fmt(spot_value),
-                 "disponible": fmt(s["cash"] - s["reserved"])},
-        "futuros": {"efectivo": fmt(f["cash"]), "reservado": fmt(f["reserved"]), "margen_usado": fmt(f["margin_used"]),
-                    "no_realizado": fmt(unreal_fut),
-                    "disponible": fmt(f["cash"] + min(unreal_fut, D0) - f["margin_used"] - f["reserved"])},
-        "exposicion_total": fmt(sum(exposure_sym.values(), D0)),
-        "exposicion_instrumento": {k: fmt(v) for k, v in exposure_sym.items()},
-        "exposicion_subyacente": {k: fmt(v) for k, v in exposure_base.items()},
-        "drawdown_pct": fmt((dd * 100).quantize(Decimal("0.01"))),
+        "patrimonio": f8(equity), "capital_aportado": f8(deposits),
+        "resultado_acumulado": f8(equity - deposits),
+        "resultado_diario": f8(daily), "dia_utc_desde": ds,
+        "resultado_realizado": f8(realized),
+        "resultado_no_realizado": f8(unreal_net_total),
+        "comisiones": f8(fees), "funding": f8(funding),
+        "spot": {"efectivo": f8(s["cash"]), "reservado": f8(s["reserved"]), "valor_posiciones": f8(spot_value),
+                 "disponible": f8(s["cash"] - s["reserved"])},
+        "futuros": {"efectivo": f8(f["cash"]), "reservado": f8(f["reserved"]), "margen_usado": f8(f["margin_used"]),
+                    "no_realizado": f8(unreal_fut),
+                    "disponible": f8(f["cash"] + min(unreal_fut, D0) - f["margin_used"] - f["reserved"])},
+        "exposicion_total": f8(sum(exposure_sym.values(), D0)),
+        "exposicion_instrumento": {k: f8(v) for k, v in exposure_sym.items()},
+        "exposicion_subyacente": {k: f8(v) for k, v in exposure_base.items()},
+        "drawdown_pct": f8((dd * 100).quantize(Decimal("0.01"))),
         "posiciones": positions, "posiciones_atrasadas": stale,
         "unrealized_fut_raw": unreal_fut,
     }
@@ -119,6 +123,6 @@ def record_equity(db: Database, val: dict, session_id: int | None) -> None:
         "INSERT OR REPLACE INTO equity_curve(ts,equity,cash,positions_value,margin_used,unrealized,realized_cum,fees_cum,"
         "funding_cum,stale_positions,drawdown,session_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
         (val["ts"], val["patrimonio"],
-         fmt(D(val["spot"]["efectivo"]) + D(val["futuros"]["efectivo"])),
+         f8(D(val["spot"]["efectivo"]) + D(val["futuros"]["efectivo"])),
          val["spot"]["valor_posiciones"], val["futuros"]["margen_usado"], val["resultado_no_realizado"],
-         realized_cum, val["comisiones"], val["funding"], val["posiciones_atrasadas"], fmt(dd), session_id))
+         realized_cum, val["comisiones"], val["funding"], val["posiciones_atrasadas"], f8(dd), session_id))

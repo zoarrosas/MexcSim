@@ -98,6 +98,7 @@ class Engine:
         self.learning = False
         self.trading = "inactivas"
         self.last_universe_ts = 0
+        self.vol_ready = {"spot": 0, "futuros": 0}
         self.quality_counts: dict[str, int] = {}
         self.last_auto_train = 0.0
 
@@ -384,18 +385,25 @@ class Engine:
     async def t_spot_24h(self):
         if not self._need_prices():
             return
+        n = 0
         for t in await self.client.spot_24h():
             cur = self.px.get(("spot", t["symbol"]))
             if cur is not None:
                 cur["quote_volume_24h"] = t["quote_volume_24h"]
                 cur["last"] = t["last"]
                 cur["market_ts"] = t["market_ts"]
+                n += 1
+        if n and not self.vol_ready["spot"]:
+            self.vol_ready["spot"] = now_ms()
 
     async def t_fut_prices(self):
         if not self._need_prices():
             return
-        for t in await self.client.futures_tickers():
+        ts = await self.client.futures_tickers()
+        for t in ts:
             self._merge_px(t)
+        if ts and not self.vol_ready["futuros"]:
+            self.vol_ready["futuros"] = now_ms()
 
     def _need_prices(self) -> bool:
         return self.observing or bool(self.watch_positions())
@@ -474,11 +482,12 @@ class Engine:
         if not self.observing:
             self.watch = self.watch_positions()
             return
-        if now_ms() - self.last_universe_ts < self.cfg.universe_refresh_s * 1000 and self.watch:
+        # Requiere catálogo, precios y volumen 24 h de ambos mercados antes de seleccionar
+        if not self.instruments or not all(self.vol_ready.values()):
             return
-        if not self.instruments or not self.px:
-            return
-        self.refresh_universe()
+        stale = now_ms() - self.last_universe_ts >= self.cfg.universe_refresh_s * 1000
+        if stale or not self.watch or self.last_universe_ts < max(self.vol_ready.values()):
+            self.refresh_universe()
 
     def refresh_universe(self) -> dict:
         risk = self.db.get_setting("riesgo")
@@ -501,7 +510,15 @@ class Engine:
                 if ins["quote"] not in self.cfg.quote_assets:
                     reason = f"Moneda de cotización {ins['quote']} fuera de {self.cfg.quote_assets}"
                 elif not ins["tradable"]:
-                    reason = f"No operable según MEXC (estado {ins['status']})"
+                    r_ = ins["rules"]
+                    if m == "spot" and not r_.get("spot_allowed", True):
+                        reason = "MEXC no permite operar este par spot (isSpotTradingAllowed=false)"
+                    elif m == "spot" and r_.get("trade_side_type", 1) != 1:
+                        reason = f"MEXC restringe el lado de negociación (tradeSideType={r_.get('trade_side_type')})"
+                    elif m == "futuros" and not r_.get("api_allowed", True):
+                        reason = "Contrato no disponible por API en MEXC (apiAllowed=false)"
+                    else:
+                        reason = f"Suspendido o no operable según MEXC (estado {ins['status']})"
                 elif not px or not px.get("bid") or float(px["bid"]) <= 0:
                     reason = "Sin cotización de compra/venta"
                 elif sp is None or sp > self.cfg.min_spread_bps_cap:

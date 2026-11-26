@@ -32,7 +32,8 @@
   const ordTag = (s) => `<span class="tag ${OST[s] || ""}">${esc(s)}</span>`;
   const TRD = { inactivas: "Inactivas", activas: "Activas", pausa_entradas: "Entradas en pausa", cierre_preparado: "Cierre preparado" };
   const MLS = { datos_insuficientes: "Datos insuficientes", entrenamiento_pendiente: "Entrenamiento pendiente",
-    entrenamiento_en_curso: "Entrenamiento en curso", listo: "Modelos disponibles" };
+    entrenamiento_en_curso: "Entrenamiento en curso", modelo_seleccionado: "Modelo seleccionado",
+    publicado_sin_seleccionar: "Publicado, sin seleccionar", sin_modelo_publicado: "Sin modelo publicado (candidatos rechazados o pendientes)" };
   const MST = { candidato: "info", rechazado: "loss", publicado: "gain", seleccionado: "gain", retirado: "stale", entrenando: "warn" };
 
   function toast(msg, ok = true) {
@@ -190,7 +191,7 @@
       { k: "spread_bps", l: "Spread pb", num: true, f: (x) => nf(x.spread_bps, 1) },
       { k: "quote_volume_24h", l: "Vol. 24 h", num: true, f: (x) => nf(x.quote_volume_24h, 0) },
       { k: "depth_usd", l: "Prof. ±0,5 %", num: true, f: (x) => nf(x.depth_usd, 0) },
-      { k: "velas", l: "Velas", num: true },
+      { k: "velas", l: "Velas en memoria", num: true },
       { k: "edad_ms", l: "Antigüedad", num: true, f: (x) => `<span class="${x.edad_ms > 15000 ? "stale" : ""}">${age(x.edad_ms)}${x.edad_ms > 15000 ? " ⚠" : ""}</span>` },
       { k: "cobertura", l: "Modelo", f: (x) => x.cobertura ? '<span class="tag gain">cubierto</span>' : '<span class="muted">—</span>' },
     ], rows, { click: (x) => openTerm(x.market, x.symbol), empty: "Sin instrumentos con estos filtros (¿la observación está activa?)",
@@ -375,7 +376,10 @@
       <td class="num">${(p.estabilidad_bloques || []).map((b) => b == null ? "—" : nf(b * 100, 3)).join(" / ")}</td><td class="num">${nf(d.umbral, 2)}</td></tr>`; };
     const rr = m.referencia_reglas || {};
     $("model-detail").innerHTML = `<p class="hint">Objetivo: ${esc(sp.objetivo)} · horizonte ${esc(sp.horizonte_min)} min · costos: ${esc(sp.costos)} ·
-      separación cronológica con purga de ${esc(sp.separacion && sp.separacion.purga_min)} min · muestras ${esc(JSON.stringify(m.muestras || {}))}</p>
+      separación cronológica con purga de ${esc(sp.separacion && sp.separacion.purga_min)} min
+      (entrenamiento hasta ${t(sp.separacion && sp.separacion.entrenamiento_hasta)}, validación hasta ${t(sp.separacion && sp.separacion.validacion_hasta)}).
+      Muestras: ${nf((m.muestras || {}).total, 0)} en total · entrenamiento ${nf((m.muestras || {}).entrenamiento, 0)} · validación ${nf((m.muestras || {}).validacion, 0)} ·
+      prueba ${nf((m.muestras || {}).prueba, 0)} · ${nf((m.muestras || {}).instrumentos, 0)} instrumentos. «Operaciones» y «Ops/día» son señales potenciales sobre muestras, no ejecuciones del simulador.</p>
       <div class="tablewrap short"><table><thead><tr><th>Modelo (prueba fuera de muestra)</th><th class="num">Log-loss</th><th class="num">Brier</th><th class="num">AUC</th><th class="num">ECE</th>
       <th class="num">Operaciones</th><th class="num">Exp. neta</th><th class="num">IC 95 %</th><th class="num">Drawdown</th><th class="num">Ops/día</th><th class="num">Estabilidad (3 bloques)</th><th class="num">Umbral</th></tr></thead><tbody>
       ${Object.entries(m.modelos || {}).map(([n, d]) => row(n + (n === x.kind ? " (candidato)" : ""), d)).join("")}

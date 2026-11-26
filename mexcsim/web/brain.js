@@ -24,7 +24,7 @@
   class Brain {
     constructor(canvas, tip, ovl) {
       this.c = canvas; this.tip = tip; this.ovl = ovl;
-      this.cloud = makeCloud(1600);
+      this.cloud = makeCloud(2600);
       this.ry = 0.6; this.rx = -0.25; this.zoom = 1; this.auto = !matchMedia("(prefers-reduced-motion: reduce)").matches;
       this.visible = false; this.net = null; this.nodes = []; this.edges = [];
       this.drag = null; this.hover = null; this.last = 0;
@@ -46,13 +46,13 @@
       const L = net.capas.length;
       const acts = net.activaciones;
       net.capas.forEach((n, li) => {
-        const z = -0.75 + 1.5 * li / Math.max(1, L - 1);
+        const z = -0.8 + 1.6 * li / Math.max(1, L - 1);
         const cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n / cols);
         let amax = 1e-9;
         if (acts) acts[li].forEach((a) => (amax = Math.max(amax, Math.abs(a))));
         for (let i = 0; i < n; i++) {
           const cx = cols > 1 ? (i % cols) / (cols - 1) - 0.5 : 0, cy = rows > 1 ? Math.floor(i / cols) / (rows - 1) - 0.5 : 0;
-          const sc = 0.55 * (n > 1 ? 1 : 0);
+          const sc = 0.85 * (n > 1 ? 1 : 0);
           const a = acts ? acts[li][i] : null;
           this.nodes.push({ li, i, p: [cx * sc, cy * sc * 0.8 + 0.05, z], a, an: acts ? Math.abs(a) / amax : null,
             name: li === 0 ? net.caracteristicas[i] : li === L - 1 ? "P(sube) (antes de calibrar)" : `oculta ${li}·${i}`,
@@ -74,7 +74,7 @@
       const x1 = x0 * cy + z0 * sy, z1 = -x0 * sy + z0 * cy;
       const y2 = y0 * cx - z1 * sx, z2 = y0 * sx + z1 * cx;
       const f = 2.6 / (2.6 + z2 + 0.2);
-      const s = Math.min(w, h) * 0.38 * this.zoom * f;
+      const s = Math.min(w, h) * 0.44 * this.zoom * f;
       return [w / 2 + x1 * s, h / 2 - y2 * s, z2, f];
     }
 
@@ -115,8 +115,8 @@
       // nube decorativa
       this.cloud.forEach((p) => {
         const [x, y, z, f] = this.project(p, w, h);
-        ctx.fillStyle = `rgba(110,150,210,${0.05 + 0.12 * (1 - (z + 1) / 2)})`;
-        ctx.fillRect(x, y, 1.4 * f, 1.4 * f);
+        ctx.fillStyle = `rgba(120,165,230,${0.10 + 0.28 * (1 - (z + 1) / 2)})`;
+        ctx.fillRect(x, y, 1.9 * f, 1.9 * f);
       });
       if (!this.net || !this.net.disponible) {
         this.ovl.textContent = "Sin modelo entrenado todavía: solo se muestra la forma decorativa.";
@@ -132,7 +132,7 @@
       });
       pr.sort((a, b) => b.z - a.z).forEach((q) => {
         const n = q.n, glow = n.an != null ? n.an : 0.35;
-        const rad = (2.2 + 4 * glow) * q.f * this.zoom;
+        const rad = (2.8 + 5 * glow) * q.f * this.zoom;
         const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rad * 2.4);
         const col = n.li === 0 ? "120,220,170" : n.li === this.net.capas.length - 1 ? "255,200,90" : "150,190,255";
         g.addColorStop(0, `rgba(${col},${0.35 + 0.65 * glow})`); g.addColorStop(1, `rgba(${col},0)`);

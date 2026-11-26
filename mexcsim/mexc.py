@@ -51,6 +51,7 @@ class RateLimiter:
         self.blocked_until = 0.0
 
     async def acquire(self, cost: float = 1.0) -> None:
+        cost = min(cost, float(self.capacity))  # una consulta pesada nunca puede bloquear para siempre
         async with self.lock:
             while True:
                 now = time.monotonic()

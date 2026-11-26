@@ -95,7 +95,13 @@ class ModelManager:
             return "entrenamiento_en_curso"
         if not self.data_status()["suficiente"]:
             return "datos_insuficientes"
-        return "entrenamiento_pendiente" if not self.db.scalar("SELECT COUNT(*) FROM models") else "listo"
+        if not self.db.scalar("SELECT COUNT(*) FROM models"):
+            return "entrenamiento_pendiente"
+        if self.selected_version:
+            return "modelo_seleccionado"
+        if self.db.scalar("SELECT COUNT(*) FROM models WHERE status='publicado'"):
+            return "publicado_sin_seleccionar"
+        return "sin_modelo_publicado"
 
     def start_training(self, db_path: Path, trigger: str, min_trades: int) -> str:
         if self.proc and self.proc.poll() is None:

@@ -25,6 +25,8 @@ from .db import Database, now_ms
 
 D0 = Decimal(0)
 D1 = Decimal(1)
+Q8 = Decimal("0.00000001")
+Q12 = Decimal("0.000000000001")
 
 TERMINAL = ("completada", "cancelada", "rechazada")
 
@@ -310,7 +312,7 @@ class Broker:
         acct = self.acct_of(market)
         pos_side = p["side"]
         lev = int(p["leverage"]) if market == "futuros" else 1
-        margin = notional / Decimal(lev) if market == "futuros" else D0
+        margin = (notional / Decimal(lev)).quantize(Q8, rounding=ROUND_CEILING) if market == "futuros" else D0
         if market == "spot":
             self._cash(acct, -(notional + fee), "compra", oid, f"Compra {symbol}: nominal {fmt(notional)} + comisión {fmt(fee)}", now)
         else:
@@ -339,10 +341,13 @@ class Broker:
         pos = self.position(pid)
         acct = self.acct_of(pos["market"])
         Q = D(pos["qty"])
-        frac = q / Q
-        cost_part = D(pos["cost_basis"]) * frac
-        entry_fee_part = D(pos["entry_fees_open"]) * frac
-        margin_part = D(pos["margin"]) * frac
+        if q >= Q:  # cierre total: se libera exactamente lo que queda
+            cost_part, entry_fee_part, margin_part = D(pos["cost_basis"]), D(pos["entry_fees_open"]), D(pos["margin"])
+        else:
+            frac = q / Q
+            cost_part = (D(pos["cost_basis"]) * frac).quantize(Q12)
+            entry_fee_part = (D(pos["entry_fees_open"]) * frac).quantize(Q12)
+            margin_part = (D(pos["margin"]) * frac).quantize(Q12)
         sign = D1 if pos["side"] == "long" else -D1
         if pos["market"] == "spot":
             gross = notional - cost_part
