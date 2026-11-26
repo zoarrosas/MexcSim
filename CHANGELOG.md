@@ -1,0 +1,46 @@
+# Historial de versiones
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Cada versión tiene su etiqueta Git (`git tag`).
+
+## [1.1.0] — 2026-11-26 · Entrega académica
+
+### Añadido
+- `scripts/exportar_reporte.py`: exporta la evidencia de operaciones y PnL a `docs/evidencia/` (resumen JSON y Markdown, CSV de operaciones, ejecuciones, decisiones y patrimonio, gráfica SVG). Lee la base en solo lectura y puede ejecutarse con el sistema en marcha.
+- `docs/evidencia/`: evidencia real de una sesión de demostración con datos públicos de MEXC.
+- README completo con versiones, avances, arquitectura, API, configuración y solución de problemas.
+- `CHANGELOG.md` y etiquetas Git por versión.
+- Presentación ejecutiva del sistema.
+
+## [1.0.1] — 2026-11-26 · Lanzador
+### Corregido
+- `iniciar.ps1` muestra un mensaje accionable si encuentra una instancia en ejecución pero no la clave de acceso (instancia iniciada por otro usuario o entorno).
+
+## [1.0.0] — 2026-11-26 · Verificación en vivo
+### Añadido
+- Pruebas de API (autenticación, CSRF, coherencia entre interfaz y diarios), pruebas en vivo contra MEXC (`-m live`) y prueba de regresión del limitador.
+- Documentación técnica: `docs/MEXC_API.md`, `POLITICAS.md`, `SIMULADOR.md`, `APRENDIZAJE.md`, `PRUEBAS.md` y `CONTINUAR.md`.
+### Corregido (hallado al operar con datos reales)
+- El limitador de consultas se bloqueaba con consultas de peso mayor que su capacidad (`exchangeInfo`).
+- El universo spot quedaba vacío: se calculaba antes de recibir el volumen de 24 h.
+- Márgenes con 28 decimales: ahora se cuantizan a 1e-8 y se liberan exactos al cerrar.
+- Motivos de descarte ambiguos («estado 1»): ahora indican la causa real.
+- Estado del aprendizaje engañoso («Modelos disponibles» con solo rechazados).
+- Visualización del cerebro poco visible.
+
+## [0.2.0] — 2026-11-26 · Dashboard
+### Añadido
+- Dashboard web en español con siete vistas: Mercado, Cartera, Modelo, Cerebro, Históricos, Actividad y Estado.
+- Terminal de velas con niveles de entrada, stop, objetivo y órdenes pendientes, y marcas de ejecuciones.
+- Cerebro digital 3D con pesos y activaciones reales del modelo.
+- Lanzador de Windows (`iniciar.ps1`, `Iniciar MexcSim.bat`) con detección de instancia y versión.
+
+## [0.1.0] — 2026-11-26 · Núcleo
+### Añadido
+- Cliente de solo lectura para MEXC spot v3 y contratos v1, con límites de frecuencia, reintentos, espera progresiva y medición del reloj.
+- Almacenamiento SQLite (WAL) con transacciones atómicas y respaldos.
+- Motor: descubrimiento de instrumentos, universo por liquidez, velas cerradas y control de calidad (huecos, duplicados, datos atrasados, desconexiones).
+- Política de reglas `reglas_tendencia_v1`, políticas `modelo` e `hibrida`.
+- Controles de riesgo configurables por el operador.
+- Simulador de ejecución contra el libro real (IOC, parciales, órdenes en reposo, funding, liquidación aproximada) y contabilidad decimal.
+- Cadena de aprendizaje: características causales, etiquetas, entrenamiento en subproceso, validación cronológica, calibración, comparación y registro de modelos.
+- 26 pruebas con fixtures.

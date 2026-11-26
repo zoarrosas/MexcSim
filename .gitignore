@@ -15,3 +15,7 @@ data/
 auth_token.txt
 *.log
 .env
+
+# Paquete de entrega generado (no se versiona)
+Entrega/
+.Rhistory

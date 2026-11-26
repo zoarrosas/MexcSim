@@ -33,6 +33,8 @@ def test_auth_required_and_csrf(paths):
         assert c.get("/").status_code in (200, 303) and "login" in str(c.get("/", follow_redirects=False).headers.get("location", "login"))
         assert c.post("/api/auth/login", json={"token": "malo"}).status_code == 401
         assert c.get("/api/health").status_code == 200
+        espacios = " " + load_or_create_token(paths) + chr(13) + chr(10)  # como al copiar del Bloc de notas
+        assert c.post("/api/auth/login", json={"token": espacios}).status_code == 200
         r = c.post("/api/auth/login", json={"token": load_or_create_token(paths)})
         assert r.status_code == 200
         assert c.get("/api/summary").status_code == 200

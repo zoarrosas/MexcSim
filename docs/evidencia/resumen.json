@@ -1,0 +1,100 @@
+{
+ "generado_utc": "2026-11-26 20:14:25 UTC",
+ "fuente_datos": "MEXC API pública (spot v3 y contratos v1); ejecuciones SIMULADAS localmente",
+ "periodo": {
+  "desde": "2026-11-26 18:11:07 UTC",
+  "hasta": "2026-11-26 20:14:10 UTC",
+  "sesiones": 3
+ },
+ "parametros_demo": {
+  "riesgo": {
+   "apalancamiento": 3,
+   "capital_inicial": "1000",
+   "fraccion_spot": "0.5",
+   "limite_perdida_diaria": "60",
+   "max_deslizamiento_pct": "0.3",
+   "max_exposicion_instrumento": "60",
+   "max_exposicion_subyacente": "100",
+   "max_minutos": 45,
+   "max_posiciones": 6,
+   "objetivo_pct": "0.9",
+   "permitir_cortos": true,
+   "presupuesto_entrada": "50",
+   "stop_pct": "0.6"
+  },
+  "politica": {
+   "al_reabrir": "reanudar",
+   "enfriamiento_min": 10,
+   "mercados": "ambos",
+   "politica": "reglas_tendencia_v1",
+   "umbral_modelo": "0.58"
+  }
+ },
+ "patrimonio": "1000.48137845",
+ "capital_aportado": "1000",
+ "pnl_total": "0.48137845",
+ "pnl_total_pct": "0.0481",
+ "pnl_realizado": "-0.01922473",
+ "pnl_no_realizado": "0.50060318",
+ "comisiones": "0.43269068",
+ "funding": "-0.00715401",
+ "drawdown_pct": "0.1025",
+ "operaciones_cerradas": 16,
+ "operaciones_abiertas": 6,
+ "ganadoras": 6,
+ "tasa_acierto_pct": "37.5",
+ "factor_beneficio": "0.993",
+ "ejecuciones": 45,
+ "ejecuciones_reconstruidas": 0,
+ "por_motivo_salida": {
+  "stop": {
+   "n": 2,
+   "pnl": "-0.4470"
+  },
+  "tiempo": {
+   "n": 4,
+   "pnl": "0.7196"
+  },
+  "reversion": {
+   "n": 8,
+   "pnl": "-1.1466"
+  },
+  "objetivo": {
+   "n": 2,
+   "pnl": "0.8629"
+  }
+ },
+ "por_mercado": {
+  "futuros": {
+   "n": 10,
+   "pnl": "-0.2050"
+  },
+  "spot": {
+   "n": 6,
+   "pnl": "0.1939"
+  }
+ },
+ "decisiones": {
+  "bloqueada": 341,
+  "entrada_corta": 16,
+  "entrada_larga": 45,
+  "esperar": 2868,
+  "mantener": 241,
+  "salida_objetivo": 1,
+  "salida_reversion": 8,
+  "salida_stop": 2,
+  "salida_tiempo": 5
+ },
+ "instrumentos_catalogo": {
+  "futuros": 1180,
+  "spot": 1667
+ },
+ "velas_1m": {
+  "total": 94643,
+  "instrumentos": 86,
+  "desde": "2026-11-25 17:11:00 UTC",
+  "hasta": "2026-11-26 20:13:00 UTC"
+ },
+ "posiciones_con_precio_atrasado": 0,
+ "invariantes_contables": "correctos"
+}

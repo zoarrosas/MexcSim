@@ -28,7 +28,7 @@ Ver `git log`. Principales:
 
 ## Pruebas
 
-- `.\.venv\Scripts\python.exe -m pytest -q`: 32 aprobadas, con fixtures.
+- `.\.venv\Scripts\python.exe -m pytest -q`: 33 aprobadas, con fixtures.
 - `.\.venv\Scripts\python.exe -m pytest -q -m live tests\test_live.py`: 4 aprobadas contra MEXC real.
 
 Detalle en `docs/PRUEBAS.md`.
@@ -47,6 +47,13 @@ Detalle en `docs/PRUEBAS.md`.
 4. Walk-forward completo con reentrenamiento por ventana. Hoy hay 3 bloques de estabilidad sobre la prueba.
 5. Exportación CSV de operaciones y decisiones desde Históricos.
 6. Servicio de Windows o tarea programada para arranque automático, si el usuario lo desea. No se creó ninguno sin su permiso.
+
+## Entrega académica (v1.1.0)
+
+- Evidencia real en `docs/evidencia/`, generada con `scripts/exportar_reporte.py` desde la sesión de demostración (carpeta de datos aparte, ya apagada).
+- Etiquetas Git: v0.1.0, v0.2.0, v1.0.0, v1.0.1 y v1.1.0.
+- Paquete `.zip` con el historial Git en `Entrega/` (no versionado).
+- Presentación ejecutiva publicada como Artifact privado del usuario.
 
 ## Siguiente acción
 

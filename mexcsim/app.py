@@ -45,7 +45,7 @@ class Auth:
         self.failures = [f for f in self.failures if now - f < 60]
         if len(self.failures) >= 5:
             raise HTTPException(429, "Demasiados intentos fallidos; espera un minuto")
-        ok = hmac.compare_digest((t or "").encode(), self.token.encode())
+        ok = hmac.compare_digest((t or "").strip().encode(), self.token.encode())
         if not ok:
             self.failures.append(now)
         return ok

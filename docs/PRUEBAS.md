@@ -2,7 +2,7 @@
 
 ## Automáticas con fixtures (sin red)
 
-Comando: `python -m pytest -q`. Resultado: **32 aprobadas**. Todos los datos son artificiales y se escriben en carpetas temporales de pytest, separadas del uso habitual.
+Comando: `python -m pytest -q`. Resultado: **33 aprobadas**. Todos los datos son artificiales y se escriben en carpetas temporales de pytest, separadas del uso habitual.
 
 | Archivo | Qué verifica |
 |---|---|
