@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MexcSim · Acceso</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="login">
+  <form class="card" id="f">
+    <h1>MexcSim <span class="tag warn">SIMULADO</span></h1>
+    <p class="hint">Dashboard local de observación y trading <b>simulado</b> con datos públicos de MEXC.
+      Ninguna orden se envía a MEXC.</p>
+    <label class="f">Clave de acceso
+      <input type="password" id="tok" autocomplete="current-password" required>
+      <span class="d">Se encuentra en <span class="mono">%LOCALAPPDATA%\MexcSim\auth_token.txt</span>.
+        El lanzador inicia sesión automáticamente.</span>
+    </label>
+    <div class="btnrow" id="row"><button class="btn primary" type="submit">Entrar</button></div>
+    <div class="msg err" id="m"></div>
+  </form>
+</div>
+<script src="/static/login.js"></script>
+</body>
+</html>

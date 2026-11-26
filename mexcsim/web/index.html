@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MexcSim · Dashboard</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">MexcSim <span class="sim" title="Saldos y ejecuciones pertenecen al simulador local">SIMULADO · LOCAL</span></div>
+    <div class="pills" aria-live="polite">
+      <span class="pill" id="p-obs"><span class="dot"></span>Observación: <b>—</b></span>
+      <span class="pill" id="p-ml"><span class="dot"></span>Aprendizaje: <b>—</b></span>
+      <span class="pill" id="p-trd"><span class="dot"></span>Operaciones: <b>—</b></span>
+      <span class="pill" id="p-data"><span class="dot"></span>Datos: <b>—</b></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="eq" id="top-eq">Patrimonio simulado: <b>—</b></div>
+    <button class="btn small" id="logout" title="Cerrar la sesión del navegador (el sistema sigue funcionando)">Salir</button>
+  </header>
+
+  <nav class="side" aria-label="Vistas">
+    <button data-view="mercado" aria-current="page">Mercado</button>
+    <button data-view="cartera">Cartera</button>
+    <button data-view="modelo">Modelo</button>
+    <button data-view="cerebro">Cerebro</button>
+    <button data-view="historicos">Históricos</button>
+    <button data-view="actividad">Actividad <span class="badge" id="err-badge" hidden></span></button>
+    <button data-view="estado">Estado</button>
+    <div class="navfoot" id="navfoot">Versión —</div>
+  </nav>
+
+  <main>
+    <!-- ============================ MERCADO ============================ -->
+    <section class="view active" id="v-mercado" aria-labelledby="h-mercado">
+      <h1 id="h-mercado">Mercado</h1>
+      <div class="card">
+        <div class="head"><h2>Control de la sesión</h2><span class="hint">Los pasos reflejan el estado real del servidor.</span></div>
+        <div class="steps">
+          <div class="step" id="st-1"><span class="n">1 · Capital y riesgo</span><span class="st" id="st-1-t">—</span>
+            <button class="btn small" id="go-risk">Configurar parámetros</button></div>
+          <div class="step" id="st-2"><span class="n">2 · Observación</span><span class="st" id="st-2-t">—</span>
+            <div class="btnrow"><button class="btn small primary" data-ctl="observacion_iniciar">Iniciar observación</button>
+              <button class="btn small" data-ctl="observacion_detener">Detener</button></div></div>
+          <div class="step" id="st-3"><span class="n">3 · Política de decisión</span><span class="st" id="st-3-t">—</span>
+            <button class="btn small" id="go-policy">Elegir política</button></div>
+          <div class="step" id="st-4"><span class="n">4 · Operaciones simuladas</span><span class="st" id="st-4-t">—</span>
+            <div class="btnrow">
+              <button class="btn small primary" data-ctl="operaciones_iniciar" title="Permite nuevas entradas simuladas">Iniciar operaciones</button>
+              <button class="btn small" data-ctl="entradas_pausar" title="Sin nuevas entradas; stops, objetivos y salidas siguen activos">Pausar entradas</button>
+              <button class="btn small" data-ctl="entradas_reanudar">Reanudar entradas</button>
+              <button class="btn small" data-ctl="preparar_cierre" title="Detiene entradas, cancela órdenes de entrada y persiste todo">Preparar cierre</button>
+              <button class="btn small danger" data-ctl="apagar" title="Cierra el proceso de forma ordenada">Apagar sistema</button>
+            </div></div>
+        </div>
+        <div class="msg" id="ctl-msg"></div>
+
+        <details class="panel" id="risk-panel">
+          <summary>Parámetros de capital y riesgo</summary>
+          <p class="hint">Ningún valor está precargado ni es una recomendación validada: elige y guarda los tuyos.
+            El presupuesto por entrada limita exposición nominal + costos previstos; el apalancamiento solo reduce el margen requerido.
+            Cambiar el capital con cuentas existentes genera un ajuste contable trazable (solo sin posiciones ni órdenes).</p>
+          <form class="form" id="f-riesgo"></form>
+          <div class="btnrow"><button class="btn primary" id="save-riesgo">Guardar parámetros de riesgo</button></div>
+          <div class="msg" id="m-riesgo"></div>
+        </details>
+        <details class="panel" id="policy-panel">
+          <summary>Política de decisión y reapertura</summary>
+          <p class="hint"><b>reglas_tendencia_v1</b>: EMA9/EMA21, retorno de 15 min ≥ 0,2 %, volatilidad 30 min entre 0,03 % y 2 %,
+            spread ≤ 15 pb, calentamiento de 60 velas. <b>modelo</b>: probabilidad del modelo seleccionado (solo dentro de su cobertura).
+            <b>hibrida</b>: reglas confirmadas por el modelo. Condiciones exactas en docs/POLITICAS.md.</p>
+          <form class="form" id="f-politica"></form>
+          <div class="btnrow"><button class="btn primary" id="save-politica">Guardar política</button></div>
+          <div class="msg" id="m-politica"></div>
+        </details>
+      </div>
+
+      <div class="grid g2" id="uni-counts"></div>
+
+      <div class="grid term">
+        <div class="card">
+          <div class="head">
+            <h2>Terminal <span class="muted" id="t-title">— elige un instrumento</span></h2>
+            <div class="filters">
+              <select id="t-market" aria-label="Mercado"><option value="spot">Spot</option><option value="futuros">Futuros</option></select>
+              <input type="text" id="t-symbol" placeholder="Símbolo" aria-label="Símbolo" size="12">
+              <select id="t-interval" aria-label="Periodo">
+                <option value="1m">1 min</option><option value="5m">5 min</option><option value="15m">15 min</option>
+                <option value="1h">1 h</option><option value="4h">4 h</option><option value="1d">1 día</option></select>
+              <button class="btn small" id="t-load">Ver</button>
+            </div>
+          </div>
+          <div class="chartbox"><canvas id="c-candles" aria-label="Gráfica de velas"></canvas><div class="chart-tip" id="c-tip"></div></div>
+          <div class="legend"><span><i class="lg-entry"></i>Entrada</span><span><i class="lg-stop"></i>Stop</span>
+            <span><i class="lg-target"></i>Objetivo</span><span><i class="lg-pend"></i>Orden pendiente</span>
+            <span>▲ compra · ▼ venta (hueco = reconstruida)</span><span id="t-src" class="muted"></span></div>
+        </div>
+        <div class="card">
+          <h2>Decisión y posición</h2>
+          <div id="t-side" class="hint">Selecciona un instrumento del universo.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head"><h2>Universo analizado</h2>
+          <div class="filters">
+            <select id="u-market" aria-label="Mercado"><option value="">Todos los mercados</option><option value="spot">Spot</option><option value="futuros">Futuros</option></select>
+            <select id="u-state" aria-label="Estado"><option value="observado">Observados</option><option value="descartado">Descartados</option><option value="">Todos</option></select>
+            <select id="u-dec" aria-label="Decisión"><option value="">Cualquier decisión</option><option value="senal">Con señal o bloqueo</option></select>
+            <input type="search" id="u-q" placeholder="Buscar símbolo" aria-label="Buscar símbolo">
+          </div></div>
+        <div class="tablewrap"><table id="u-table"></table></div>
+      </div>
+    </section>
+
+    <!-- ============================ CARTERA ============================ -->
+    <section class="view" id="v-cartera">
+      <h1>Cartera simulada</h1>
+      <div class="notice">Saldos, posiciones y ejecuciones pertenecen al <b>simulador local</b>. Los stops y objetivos son locales:
+        con el proceso apagado no se gestionan y no existen en MEXC.</div>
+      <div class="grid g4" id="kpis"></div>
+      <div class="grid g2">
+        <div class="card"><h2>Cuentas</h2><div id="accounts"></div><div id="invariants" class="hint"></div></div>
+        <div class="card"><div class="head"><h2>Curva de patrimonio</h2>
+          <select id="eq-range" aria-label="Rango"><option value="6">6 h</option><option value="24" selected>24 h</option><option value="168">7 días</option><option value="720">30 días</option></select></div>
+          <div class="chartbox small"><canvas id="c-equity" aria-label="Curva de patrimonio"></canvas><div class="chart-tip" id="eq-tip"></div></div></div>
+      </div>
+      <div class="card"><h2>Posiciones abiertas</h2><div class="tablewrap short"><table id="pos-table"></table></div></div>
+      <div class="card"><h2>Órdenes pendientes</h2><div class="tablewrap short"><table id="pend-table"></table></div></div>
+      <div class="grid g2">
+        <div class="card"><div class="head"><h2>Ejecuciones</h2><input type="search" id="fill-q" placeholder="Buscar símbolo"></div><div class="tablewrap short"><table id="fill-table"></table></div></div>
+        <div class="card"><h2>Libro mayor (movimientos de efectivo)</h2><div class="tablewrap short"><table id="ledger-table"></table></div></div>
+      </div>
+    </section>
+
+    <!-- ============================ MODELO ============================ -->
+    <section class="view" id="v-modelo">
+      <h1>Modelo</h1>
+      <div class="grid g3">
+        <div class="card"><h2>Estado del aprendizaje</h2><div id="ml-state"></div>
+          <div class="btnrow">
+            <button class="btn small primary" data-ctl="aprendizaje_iniciar">Activar aprendizaje</button>
+            <button class="btn small" data-ctl="aprendizaje_detener">Detener aprendizaje</button>
+            <button class="btn small" data-ctl="entrenar" title="Lanza el entrenamiento en un proceso separado">Entrenar ahora</button>
+            <button class="btn small danger" data-ctl="entrenamiento_detener">Detener entrenamiento</button></div>
+          <p class="hint">Activar el aprendizaje registra pronósticos del modelo seleccionado antes de conocer su resultado y los evalúa
+            al cumplirse el horizonte. Guardar precios no equivale a entrenar.</p></div>
+        <div class="card"><h2>Modelo seleccionado y seguimiento</h2><div id="ml-selected"></div></div>
+        <div class="card"><h2>Publicación y selección</h2>
+          <form class="form" id="f-aprendizaje"></form>
+          <div class="btnrow"><button class="btn primary" id="save-aprendizaje">Guardar configuración</button></div>
+          <div class="msg" id="m-aprendizaje"></div></div>
+      </div>
+      <div class="card"><h2>Versiones y candidatos</h2><div class="tablewrap"><table id="models-table"></table></div></div>
+      <div class="card"><h2>Evaluación detallada</h2><div id="model-detail" class="hint">Elige una versión.</div></div>
+      <div class="card"><h2>Entrenamientos</h2><div class="tablewrap short"><table id="runs-table"></table></div></div>
+    </section>
+
+    <!-- ============================ CEREBRO ============================ -->
+    <section class="view" id="v-cerebro">
+      <h1>Cerebro digital</h1>
+      <div class="filters">
+        <select id="b-version" aria-label="Versión de modelo"></select>
+        <select id="b-inst" aria-label="Instrumento para activaciones"><option value="">Sin activaciones (solo pesos)</option></select>
+        <label class="chk"><input type="checkbox" id="b-rot" checked> Rotación</label>
+        <label class="f">Acercamiento <input type="range" id="b-zoom" min="0.6" max="2.4" step="0.05" value="1"></label>
+        <button class="btn small" id="b-reload">Actualizar</button>
+      </div>
+      <div class="brainwrap"><canvas id="c-brain" aria-label="Visualización 3D del modelo"></canvas>
+        <div class="brain-ovl" id="b-ovl"></div><div class="brain-tip" id="b-tip"></div></div>
+      <div class="grid g2">
+        <div class="card"><h2>Qué es real y qué es decorativo</h2>
+          <ul class="reasons">
+            <li><b>Real:</b> cada esfera brillante es una neurona del modelo elegido (capa de entrada = características; capas ocultas; salida = P(sube)).</li>
+            <li><b>Real:</b> las conexiones dibujadas son los pesos con mayor magnitud (azul positivo, rojo negativo; grosor ∝ |peso|).</li>
+            <li><b>Real:</b> con un instrumento elegido, el brillo = activación calculada con sus últimas velas cerradas.</li>
+            <li><b>Decorativo:</b> la nube tenue con forma de cerebro y su rotación no representan datos.</li>
+          </ul></div>
+        <div class="card"><h2>Pronósticos recientes del modelo</h2><div class="tablewrap short"><table id="b-preds"></table></div></div>
+      </div>
+    </section>
+
+    <!-- ============================ HISTÓRICOS ============================ -->
+    <section class="view" id="v-historicos">
+      <h1>Históricos</h1>
+      <div class="grid g3" id="h-stats"></div>
+      <div class="card"><div class="head"><h2>Operaciones cerradas</h2>
+        <div class="filters"><input type="search" id="h-q" placeholder="Buscar símbolo">
+          <select id="h-res"><option value="">Todas</option><option value="g">Ganadoras</option><option value="p">Perdedoras</option></select></div></div>
+        <div class="tablewrap"><table id="h-closed"></table></div></div>
+      <div class="card"><h2>Curva de patrimonio (30 días)</h2><div class="chartbox small"><canvas id="c-equity-h"></canvas><div class="chart-tip" id="eqh-tip"></div></div></div>
+      <div class="grid g2">
+        <div class="card"><h2>Sesiones</h2><div class="tablewrap short"><table id="h-sessions"></table></div></div>
+        <div class="card"><h2>Datos conservados</h2><div id="h-data"></div></div>
+      </div>
+    </section>
+
+    <!-- ============================ ACTIVIDAD ============================ -->
+    <section class="view" id="v-actividad">
+      <h1>Actividad</h1>
+      <div class="card"><div class="head"><h2>Decisiones registradas</h2>
+        <div class="filters">
+          <select id="d-action"><option value="">Entradas, salidas y bloqueos</option><option value="entrada_larga">Entrada larga</option>
+            <option value="entrada_corta">Entrada corta</option><option value="bloqueada">Bloqueada</option><option value="salida_stop">Salida stop</option>
+            <option value="salida_objetivo">Salida objetivo</option><option value="salida_tiempo">Salida tiempo</option>
+            <option value="salida_reversion">Salida reversión</option><option value="esperar">Esperar</option><option value="mantener">Mantener</option></select>
+          <input type="search" id="d-q" placeholder="Símbolo exacto"></div></div>
+        <div class="tablewrap"><table id="d-table"></table></div></div>
+      <div class="grid g2">
+        <div class="card"><div class="head"><h2>Órdenes</h2><input type="search" id="o-q" placeholder="Buscar símbolo"></div>
+          <div class="tablewrap short"><table id="o-table"></table></div><div id="o-detail" class="hint"></div></div>
+        <div class="card"><div class="head"><h2>Registro de eventos</h2>
+          <select id="a-level"><option value="">Todos</option><option value="error">Errores</option><option value="warn">Advertencias</option></select></div>
+          <div class="tablewrap short"><table id="a-table"></table></div></div>
+      </div>
+      <div class="card"><h2>Cambios de configuración</h2><div class="tablewrap short"><table id="cfg-table"></table></div></div>
+    </section>
+
+    <!-- ============================ ESTADO ============================ -->
+    <section class="view" id="v-estado">
+      <h1>Estado del sistema</h1>
+      <div class="grid g3" id="s-top"></div>
+      <div class="grid g2">
+        <div class="card"><h2>Tareas del motor</h2><div class="tablewrap short"><table id="s-tasks"></table></div></div>
+        <div class="card"><h2>Calidad de datos (última hora)</h2><div id="s-quality"></div><div class="tablewrap short"><table id="s-qrecent"></table></div></div>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h2>Recuperación y sesiones</h2><div id="s-recovery"></div></div>
+        <div class="card"><h2>Cambios en el catálogo</h2><div class="tablewrap short"><table id="s-ievents"></table></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/static/charts.js"></script>
+<script src="/static/brain.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
