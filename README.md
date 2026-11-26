@@ -426,7 +426,7 @@ Tamaño: unas 5400 líneas de código de la aplicación y unas 770 de pruebas.
 | Puerto ocupado | Cambia `port` en `config.json`. |
 | «Guarda primero los parámetros…» | Mercado → Parámetros de capital y riesgo y Política. |
 | Precios ATRASADOS | Revisa la conexión y la vista Estado (errores y reloj). |
-| Pedir la clave del navegador | Está en `%LOCALAPPDATA%\MexcSim\auth_token.txt`. |
+| Pedir la clave del navegador | Está en `%LOCALAPPDATA%\MexcSim\auth_token.txt`. Para usar una propia: `.\.venv\Scripts\python.exe -m mexcsim --nueva-clave` (mínimo 8 caracteres) y reinicia MexcSim. |
 
 ---
 
