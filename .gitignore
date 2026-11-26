@@ -1,0 +1,17 @@
+# Entorno local
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datos, modelos, registros y secretos: viven FUERA del repositorio
+# (por defecto en %LOCALAPPDATA%\MexcSim). Estas reglas son una segunda barrera.
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.joblib
+auth_token.txt
+*.log
+.env

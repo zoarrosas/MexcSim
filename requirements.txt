@@ -1,0 +1,15 @@
+# Versiones fijadas y verificadas con Python 3.12.10 el 2026-11-26.
+# fastapi/uvicorn: API y servidor del dashboard.
+# httpx: cliente HTTP asíncrono con límites de tiempo.
+# websockets: flujo de tickers de futuros MEXC (JSON).
+# numpy/scikit-learn: características, regresión logística, MLP y métricas.
+# psutil: límites de memoria del entrenamiento y diagnóstico de recursos.
+# pytest: pruebas.
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.29.0
+websockets==17.4
+numpy==2.5.5
+scikit-learn==1.9.1
+psutil==7.2.2
+pytest==9.2.0
