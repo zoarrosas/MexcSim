@@ -4,6 +4,8 @@
 
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-1.2.0-blue) ![Python](https://img.shields.io/badge/Python-3.12.10-3776AB) ![Pruebas](https://img.shields.io/badge/pruebas-37%20fixtures%20%2B%204%20en%20vivo-success) ![Modo](https://img.shields.io/badge/modo-SIMULADO-orange)
 
+**Autoría:** Laura Zoar Rosas Favila · **Materia:** Fundamentos de Base de Datos · noviembre de 2026
+
 > **Nunca opera con dinero real.** Solo usa endpoints **públicos** de lectura de MEXC. No hay claves API, firmas ni endpoints de órdenes en el código. Saldos, órdenes y ejecuciones pertenecen al simulador local.
 
 ---
@@ -540,4 +542,4 @@ Tamaño: unas 5400 líneas de código de la aplicación y unas 770 de pruebas.
 
 ---
 
-Proyecto académico. Datos de mercado propiedad de MEXC, obtenidos de su API pública. Sin afiliación con MEXC.
+Proyecto académico de Laura Zoar Rosas Favila para Fundamentos de Base de Datos. Datos de mercado propiedad de MEXC, obtenidos de su API pública. Sin afiliación con MEXC.
