@@ -42,15 +42,17 @@
       canvas.addEventListener("mouseleave", () => { this.hx = null; this.draw(); });
       new ResizeObserver(() => this.draw()).observe(canvas);
     }
-    set(data) { this.data = data; this.draw(); }
+    set(data) { this.data = data; this.status = null; this.draw(); }
+    /* Estados visibles: «Cargando…» y errores, sin borrar datos previos hasta tener los nuevos. */
+    setStatus(msg, isError) { this.status = msg; this.statusErr = !!isError; if (isError) this.data = null; this.draw(); }
     hover(e) { const r = this.c.getBoundingClientRect(); this.hx = e.clientX - r.left; this.draw(); }
     draw() {
       const { ctx, w, h } = setup(this.c);
       ctx.clearRect(0, 0, w, h);
       const d = this.data;
       if (!d || !d.velas || !d.velas.length) {
-        ctx.fillStyle = css("--tx3"); ctx.font = "13px Segoe UI";
-        ctx.fillText(d ? "Sin velas cerradas almacenadas para este instrumento todavía" : "Elige un instrumento", 16, h / 2);
+        ctx.fillStyle = this.statusErr ? css("--loss") : css("--tx3"); ctx.font = "13px Segoe UI";
+        ctx.fillText(this.status || (d ? "Sin velas cerradas almacenadas para este instrumento todavía" : "Elige un instrumento"), 16, h / 2);
         if (this.tip) this.tip.textContent = "";
         return;
       }
@@ -83,6 +85,17 @@
         const top = y(Math.max(k.o, k.c)), bh = Math.max(1, Math.abs(y(k.o) - y(k.c)));
         ctx.fillRect(x(i) - Math.max(1, bw * 0.35), top, Math.max(1, bw * 0.7), bh);
       });
+      // Indicadores: EMA9 y EMA21 sobre los cierres mostrados (los mismos períodos que la política de reglas).
+      const emaLine = (n, col) => {
+        const a = 2 / (n + 1); let e = ks[0].c;
+        ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath();
+        ks.forEach((k, i) => { e = i ? a * k.c + (1 - a) * e : k.c; if (i) ctx.lineTo(x(i), y(e)); else ctx.moveTo(x(i), y(e)); });
+        ctx.stroke(); ctx.restore();
+        return e;
+      };
+      this.ema9 = emaLine(9, css("--acc"));
+      this.ema21 = emaLine(21, css("--warn"));
+      if (this.status && !this.statusErr) { ctx.fillStyle = css("--tx3"); ctx.font = "12px Segoe UI"; ctx.fillText(this.status, 8 + pw - 90, padT - 8); ctx.font = "11px Consolas, monospace"; }
       const line = (v, col, label, dash) => {
         if (v == null || v < lo || v > hi) return;
         ctx.save(); ctx.strokeStyle = col; ctx.setLineDash(dash || [6, 4]); ctx.beginPath();

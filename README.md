@@ -2,7 +2,7 @@
 
 **Sistema de análisis de mercados, aprendizaje automático y trading simulado con datos públicos reales de MEXC** (spot y futuros perpetuos).
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.1.1-blue) ![Python](https://img.shields.io/badge/Python-3.12.10-3776AB) ![Pruebas](https://img.shields.io/badge/pruebas-37%20fixtures%20%2B%204%20en%20vivo-success) ![Modo](https://img.shields.io/badge/modo-SIMULADO-orange)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.2.0-blue) ![Python](https://img.shields.io/badge/Python-3.12.10-3776AB) ![Pruebas](https://img.shields.io/badge/pruebas-37%20fixtures%20%2B%204%20en%20vivo-success) ![Modo](https://img.shields.io/badge/modo-SIMULADO-orange)
 
 > **Nunca opera con dinero real.** Solo usa endpoints **públicos** de lectura de MEXC. No hay claves API, firmas ni endpoints de órdenes en el código. Saldos, órdenes y ejecuciones pertenecen al simulador local.
 
@@ -11,10 +11,10 @@
 ## Índice
 
 1. [Resumen ejecutivo](#1-resumen-ejecutivo)
-2. [Versiones y avances](#2-versiones-y-avances)
+2. [Versiones y avances](#2-versiones-y-avances) · [2.1 Autoevaluación con la rúbrica](#21-autoevaluación-con-la-rúbrica-del-curso)
 3. [Evidencia: datos reales, operaciones y PnL](#3-evidencia-datos-reales-operaciones-y-pnl)
 4. [Funcionalidades](#4-funcionalidades)
-5. [Arquitectura](#5-arquitectura)
+5. [Arquitectura](#5-arquitectura) · [5.1 Flujos REST y WebSocket](#51-separación-frontend--backendgateway--broker-con-flujos-rest-y-websocket)
 6. [Instalación y arranque](#6-instalación-y-arranque)
 7. [Uso del dashboard](#7-uso-del-dashboard)
 8. [Políticas de decisión y riesgo](#8-políticas-de-decisión-y-riesgo)
@@ -43,7 +43,7 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 | **Problema** | Probar estrategias de trading sin arriesgar dinero y con resultados creíbles: datos reales, costos reales y decisiones trazables. |
 | **Solución** | Un motor local que usa datos públicos reales, registra cada decisión con sus motivos y simula la ejecución con contabilidad exacta. |
 | **Diferenciadores** | Ejecución contra el libro real; contabilidad decimal con invariantes verificados; decisiones idénticas en interfaz y motor; ML con validación cronológica y controles de aceptación; recuperación tras reinicios sin duplicar operaciones. |
-| **Estado** | Versión **1.1.1**, operativa y verificada con datos reales de MEXC (ver [sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)). |
+| **Estado** | Versión **1.2.0**, operativa y verificada con datos reales de MEXC (ver [sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)). |
 | **Presentación** | Presentación ejecutiva de 14 diapositivas entregada junto con este repositorio. |
 
 ## 2. Versiones y avances
@@ -55,7 +55,8 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 | **1.0.0** | 2026-11-26 | `c9179e8` | Verificación con datos reales de MEXC: 5 fallos encontrados y corregidos, pruebas de API y en vivo, documentación técnica. |
 | **1.0.1** | 2026-11-26 | `43dcf27` | Lanzador con mensajes accionables. |
 | **1.1.0** | 2026-11-26 | `66edd4b` | Exportación de evidencia (operaciones y PnL), README completo, CHANGELOG, presentación ejecutiva. |
-| **1.1.1** | 2026-11-26 | etiqueta `v1.1.1` | Clave de acceso propia, listado de activos desde PowerShell, mensajes claros en formularios. |
+| **1.1.1** | 2026-11-26 | `f2ce047` | Clave de acceso propia, listado de activos desde PowerShell, mensajes claros en formularios, evidencia del bot del operador. |
+| **1.2.0** | 2026-11-26 | etiqueta `v1.2.0` | Alineación con la rúbrica: indicadores EMA en la gráfica, estados de carga y error, diagrama de flujos REST/WebSocket, autoevaluación por criterio. |
 
 El detalle de cada versión está en [CHANGELOG.md](CHANGELOG.md). Cada versión tiene su etiqueta Git:
 
@@ -80,6 +81,31 @@ git checkout v1.0.0
 | Arranque, pausa y recuperación | ✅ Lanzador, cierre ordenado, conciliación y huecos registrados |
 | Seguridad | ✅ Solo lectura, autenticación local, CSRF, CSP |
 | Pruebas | ✅ 37 con fixtures + 4 con datos en vivo |
+
+### 2.1 Autoevaluación con la rúbrica del curso
+
+La rúbrica («Proyecto de App de Trading con IA», 26/11/2026) evalúa 5 criterios en 4 niveles. Como indica el profesor, es una guía y no una lista obligatoria. Aquí se explica qué cubre el proyecto, qué le falta y por qué. Los niveles son una **autoevaluación**, no una calificación.
+
+| # | Criterio (peso) | Nivel estimado | Evidencia en el proyecto | Lo que falta o se dejó fuera, y por qué |
+|---|---|---|---|---|
+| 1 | **App: FrontEnd y BackEnd** (20) | 4 · Excelente | FrontEnd, BackEnd/gateway y broker separados ([5.1](#51-separación-frontend--backendgateway--broker-con-flujos-rest-y-websocket)); diagrama con flujos REST y WebSocket; dashboard con datos en vivo, velas con indicadores EMA 9/21, estados de carga y error, diseño adaptable; autenticación local, sin claves de exchange y solo opera en papel | El dashboard usa REST y no WebSocket hacia el navegador (justificado en 5.1). La adaptación a móvil es básica: está pensado para escritorio. |
+| 2 | **Consideraciones financieras** (25) | 4 · Excelente | Costos reales: comisiones públicas por instrumento, spread, deslizamiento sobre el libro real. Margen, apalancamiento, funding y liquidación aproximada. Contabilidad decimal con libro mayor e invariantes. PnL realizado y no realizado, drawdown. 13 controles de riesgo elegidos por el operador (stop, pérdida diaria, exposición por instrumento y subyacente) | Las comisiones del nivel de una cuenta concreta requieren credenciales: se usan las públicas. Funding y liquidación son aproximaciones declaradas ([docs/SIMULADOR.md](docs/SIMULADOR.md)). |
+| 3 | **Aprendizaje (ML/DL) y predicciones** (20) | 3 · Competente | Cadena completa: características causales, etiquetas a 15 min, validación cronológica con purga, calibración, red neuronal **MLP** frente a regresión logística y referencias, métricas fuera de muestra con IC 95 %, pronósticos registrados antes del resultado y su seguimiento en vivo | Con menos de un día de datos ningún modelo superó los controles (rechazo honesto). No se usan redes profundas (LSTM/Transformer): con pocos datos sobreajustan, y la cadena permite añadirlas cuando haya semanas de datos. |
+| 4 | **IA como cerebro de operaciones** (15) | 3 · Competente | Políticas `modelo` e `hibrida`: el modelo decide entradas largas y cortas con umbral de probabilidad, solo dentro de su cobertura. Vista Cerebro con pesos y activaciones reales. Cada decisión registra modelo, probabilidad y motivos | Mientras ningún modelo apruebe la validación, el sistema **no deja** que la IA opere y decide con reglas explicables. Es una protección deliberada. No se usa un LLM: haría falta un servicio externo, no sería reproducible y no aporta a decisiones numéricas por minuto. |
+| 5 | **Trading: Entry, Long, Short** (20) | 4 · Excelente | Entradas largas (spot y futuros) y cortas (futuros); salidas por stop, objetivo, tiempo, reversión y liquidación; órdenes IOC contra el libro real con ejecuciones parciales, órdenes en reposo, cancelaciones y rechazos; pausa de entradas manteniendo salidas; evidencia de 22 + 46 operaciones ([sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)) | No hay cortos en spot, porque MEXC spot no los permite sin margen. Los stops son locales: con el proceso apagado no se gestionan (declarado). |
+
+**Condición eliminatoria de la rúbrica** (operar sin control de riesgo o poder enviar órdenes reales → nivel 1 en los criterios 2 y 5): **no aplica**. El código no tiene claves, firmas ni endpoints de órdenes, y ninguna entrada se ejecuta sin pasar los controles de riesgo.
+
+**Riesgos que corre una app de este tipo, y cómo se tratan aquí:**
+
+| Riesgo | Tratamiento |
+|---|---|
+| Sobreajuste del modelo | Validación cronológica, purga y controles de aceptación |
+| Costos subestimados | Libro real, comisiones públicas y deslizamiento máximo |
+| Datos atrasados o con huecos | Detección, marca de ATRASADO y bloqueo de entradas |
+| Límites de la API | Limitador propio, `Retry-After` y espera progresiva |
+| Caídas del proceso | Transacciones atómicas, conciliación y registro de huecos |
+| Ejecución real accidental | Imposible por diseño: no hay código de órdenes |
 
 ## 3. Evidencia: datos reales, operaciones y PnL
 
@@ -174,6 +200,7 @@ Tabla completa de las 46 operaciones: [docs/evidencia_operador/resumen.md](docs/
 
 ## 4. Funcionalidades
 
+- **Terminal visual:** velas con indicadores EMA 9 y EMA 21, niveles de entrada, stop y objetivo, marcas de ejecuciones y estados de carga y error.
 - **Observación:** descubrimiento automático de instrumentos, selección por liquidez, spread, profundidad y presupuesto, y vigilancia permanente de los instrumentos con posición abierta.
 - **Calidad de datos:** detecta datos atrasados, huecos, duplicados, desconexiones, respuestas incompletas, cambios de formato, instrumentos suspendidos o retirados y diferencias de reloj.
 - **Decisiones:** entrada larga, entrada corta (futuros), mantener, esperar, salidas por stop, objetivo, tiempo y reversión, y operación bloqueada. Cada una se registra con datos, parámetros y motivos.
@@ -202,6 +229,47 @@ Tabla completa de las 46 operaciones: [docs/evidencia_operador/resumen.md](docs/
      decisiones, órdenes, ledger…                      │
                                                web/  dashboard (7 vistas)
 ```
+
+### 5.1 Separación FrontEnd · BackEnd/gateway · broker, con flujos REST y WebSocket
+
+```mermaid
+flowchart LR
+  subgraph EXT["MEXC (exchange real, solo lectura)"]
+    MR["REST spot v3 / contratos v1<br/>catálogo · bookTicker · 24 h · depth · klines · funding"]
+    MW["WebSocket contratos<br/>wss://contract.mexc.com/edge · sub.tickers"]
+  end
+  subgraph BE["BackEnd (proceso Python local)"]
+    GW["Gateway de datos · mexc.py<br/>límites · reintentos · reloj · validación"]
+    EN["Motor · engine.py<br/>universo · velas · calidad"]
+    ST["Decisión · strategy.py + risk.py"]
+    ML["IA · ml/ (subproceso aislado)"]
+    BR["Broker SIMULADO · simulator.py<br/>órdenes · ejecuciones · margen · funding"]
+    AC["Contabilidad · accounting.py"]
+    DB[("SQLite WAL")]
+    API["API · app.py (FastAPI)<br/>autenticación · CSRF"]
+  end
+  subgraph FE["FrontEnd (navegador)"]
+    UI["Dashboard web<br/>7 vistas · velas + EMA · cerebro 3D"]
+  end
+  MR -- "HTTPS REST (polling 3 s / 60 s / 1 h)" --> GW
+  MW -- "WebSocket (push ~1 s, ping 15 s)" --> GW
+  GW --> EN --> ST --> BR --> AC --> DB
+  ML <--> ST
+  EN --> DB
+  DB --> API
+  UI -- "HTTP REST JSON (sondeo 3–15 s)" --> API
+  BR -. "NUNCA envía órdenes a MEXC" .-x MR
+```
+
+| Flujo | Protocolo | Dirección | Frecuencia |
+|---|---|---|---|
+| Catálogos, volumen 24 h, velas, profundidad, funding | REST HTTPS | MEXC → gateway | 1 h, 60 s, 1 min por instrumento, al ejecutar, 5 min |
+| Mejor compra/venta (spot y futuros) | REST HTTPS (consulta masiva) | MEXC → gateway | 3 s |
+| Precio justo de futuros | **WebSocket** `sub.tickers` | MEXC → gateway | ~1 s, con reconexión y espera progresiva |
+| Órdenes | — | **ninguna hacia MEXC** | El broker es local y simulado |
+| Dashboard ↔ servidor | REST JSON autenticado | navegador ↔ API | 3 s (resumen) y 5–30 s por vista |
+
+**Por qué el FrontEnd usa sondeo REST y no WebSocket:** el servidor es local (127.0.0.1) y los datos cambian como mucho cada segundo. Un sondeo de 3 s es suficiente, más simple de proteger con la misma cookie y CSRF, y se pausa cuando la pestaña está oculta. El WebSocket se usa donde aporta valor: entre MEXC y el gateway.
 
 | Responsabilidad | Módulo |
 |---|---|

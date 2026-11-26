@@ -210,8 +210,9 @@
     if (!S.term) return;
     const { m, s } = S.term;
     let d;
+    candles.setStatus("Cargando…");
     try { d = await api(`/api/candles?market=${m}&symbol=${encodeURIComponent(s)}&interval=${$("t-interval").value}&limit=240`); }
-    catch (e) { $("t-side").textContent = e.message; return; }
+    catch (e) { candles.setStatus("Error al cargar velas: " + e.message, true); $("t-side").textContent = e.message; return; }
     candles.set(d);
     $("t-src").textContent = "Fuente: " + d.fuente;
     const decs = await api(`/api/decisions?market=${m}&symbol=${encodeURIComponent(s)}&limit=8&include_wait=true`);

@@ -120,6 +120,7 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--tx2); margin-top: 6px; }
 .legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 5px; }
 .lg-entry { background: var(--acc); } .lg-stop { background: var(--loss); } .lg-target { background: var(--gain); } .lg-pend { background: var(--warn); }
+.lg-ema9 { background: var(--acc); height: 2px !important; } .lg-ema21 { background: var(--warn); height: 2px !important; }
 
 .reasons { margin: 0; padding-left: 18px; color: var(--tx2); font-size: 12.5px; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 12.8px; }

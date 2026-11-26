@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Cada versión tiene su etiqueta Git (`git tag`).
 
+## [1.2.0] — 2026-11-26 · Alineación con la rúbrica
+
+### Añadido
+- Indicadores EMA 9 y EMA 21 sobre la gráfica de velas, con leyenda.
+- Estados visibles de «Cargando…» y de error en la gráfica.
+- README: diagrama Mermaid de la separación FrontEnd · BackEnd/gateway · broker con flujos REST y WebSocket, tabla de flujos y justificación del sondeo REST en el dashboard.
+- README: autoevaluación con la rúbrica del curso (5 criterios), condición eliminatoria y tabla de riesgos.
+
 ## [1.1.1] — 2026-11-26 · Ajustes de uso
 
 ### Añadido
