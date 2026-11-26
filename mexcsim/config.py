@@ -140,11 +140,32 @@ def atomic_write_text(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
+MIN_TOKEN_LEN = 8
+
+
+def validate_token(tok: str) -> str:
+    tok = (tok or "").strip()
+    if len(tok) < MIN_TOKEN_LEN:
+        raise ValueError(f"La clave debe tener al menos {MIN_TOKEN_LEN} caracteres")
+    if any(ch in tok for ch in "\r\n\t"):
+        raise ValueError("La clave no puede contener saltos de línea ni tabuladores")
+    return tok
+
+
+def set_token(paths: Paths, tok: str) -> str:
+    tok = validate_token(tok)
+    atomic_write_text(paths.token, tok)
+    return tok
+
+
 def load_or_create_token(paths: Paths) -> str:
+    """Clave del dashboard. El operador puede fijar la suya (mínimo 8 caracteres)
+    con `python -m mexcsim --nueva-clave`. utf-8-sig tolera la marca BOM del Bloc de notas."""
     if paths.token.exists():
-        tok = paths.token.read_text(encoding="utf-8").strip()
-        if len(tok) >= 32:
-            return tok
+        try:
+            return validate_token(paths.token.read_text(encoding="utf-8-sig"))
+        except ValueError:
+            pass
     tok = secrets.token_urlsafe(32)
     atomic_write_text(paths.token, tok)
     return tok

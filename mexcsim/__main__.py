@@ -34,12 +34,29 @@ def acquire_lock(path: Path):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="mexcsim")
     ap.add_argument("--data-dir", help="Carpeta de datos (por defecto %%LOCALAPPDATA%%\\MexcSim)")
+    ap.add_argument("--nueva-clave", nargs="?", const="", metavar="CLAVE",
+                    help="Fija tu propia clave de acceso al dashboard (sin valor: la pide sin mostrarla) y termina")
     a = ap.parse_args(argv)
     if a.data_dir:
         os.environ["MEXCSIM_DATA_DIR"] = a.data_dir
-    from .config import Paths, SystemConfig, default_data_dir
+    from .config import Paths, SystemConfig, default_data_dir, set_token
     paths = Paths(default_data_dir())
     paths.ensure()
+    if a.nueva_clave is not None:
+        import getpass
+        tok = a.nueva_clave
+        if not tok:
+            tok = getpass.getpass("Nueva clave de acceso (mínimo 8 caracteres, no se muestra): ")
+            if getpass.getpass("Repite la clave: ") != tok:
+                print("ERROR: las claves no coinciden; no se cambió nada.", file=sys.stderr)
+                return 5
+        try:
+            set_token(paths, tok)
+        except ValueError as e:
+            print(f"ERROR: {e}; no se cambió nada.", file=sys.stderr)
+            return 5
+        print(f"Clave guardada en {paths.token}. Si MexcSim está en ejecución, reinícialo para aplicarla.")
+        return 0
     lock = acquire_lock(paths.lock)
     if lock is None:
         print(f"ERROR: ya hay una instancia de MexcSim usando {paths.data}. "
