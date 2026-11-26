@@ -64,6 +64,8 @@ def test_settings_validation_and_controls(paths):
         assert r.status_code == 422 and "presupuesto" in r.json()["detail"]
         r = c.put("/api/settings/riesgo", json={k: v for k, v in RISK.items() if k != "stop_pct"})
         assert r.status_code == 422 and "Falta" in r.json()["detail"]
+        r = c.put("/api/settings/riesgo", json=dict(RISK, capital_inicial="", max_posiciones=""))
+        assert r.status_code == 422 and "Falta 'Capital virtual total" in r.json()["detail"] and "inválido" not in r.json()["detail"]
         assert c.post("/api/control/operaciones_iniciar").status_code == 409
         r = c.put("/api/settings/riesgo", json=RISK)
         assert r.status_code == 200 and "Cuentas virtuales creadas" in r.json()["mensajes"]

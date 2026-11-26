@@ -198,6 +198,9 @@ def validate_params(raw: dict, spec: dict) -> dict:
             errors.append(f"Falta '{desc}'")
             continue
         v = raw[key]
+        if kind not in ("bool", "dec_opt") and (v is None or str(v).strip() == ""):
+            errors.append(f"Falta '{desc}'")
+            continue
         try:
             if kind == "bool":
                 if not isinstance(v, bool):
