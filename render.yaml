@@ -1,0 +1,28 @@
+# Despliegue en Render (https://render.com) como Blueprint: New > Blueprint > este repositorio.
+# El plan gratuito se duerme tras 15 min sin visitas y no guarda disco: al despertar,
+# MexcSim arranca con datos nuevos y se configura solo con deploy/arranque_nube.json.
+services:
+  - type: web
+    name: mexcsim
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m mexcsim --data-dir /tmp/mexcsim
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: MEXCSIM_NUBE
+        value: "1"
+      - key: MEXCSIM_ARRANQUE
+        value: deploy/arranque_nube.json
+      - key: MEXCSIM_MAX_OBSERVED_SPOT
+        value: "30"
+      - key: MEXCSIM_MAX_OBSERVED_FUTURES
+        value: "30"
+      - key: MEXCSIM_CLAVE          # clave de operadora (control total); Render la genera
+        generateValue: true
+      - key: MEXCSIM_CLAVE_LECTOR   # clave del link de solo lectura /ver/<clave>; Render la genera
+        generateValue: true

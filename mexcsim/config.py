@@ -19,6 +19,12 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 
+def cloud_mode() -> bool:
+    """Modo nube (MEXCSIM_NUBE=1): escucha en 0.0.0.0 detrás del proxy HTTPS del proveedor.
+    Solo se activa con la variable de entorno; en tu PC todo sigue limitado a 127.0.0.1."""
+    return os.environ.get("MEXCSIM_NUBE", "").strip() == "1"
+
+
 def default_data_dir() -> Path:
     env = os.environ.get("MEXCSIM_DATA_DIR")
     if env:
@@ -114,13 +120,20 @@ class SystemConfig:
                     setattr(cfg, k, v)
         else:
             atomic_write_text(path, json.dumps(asdict(cfg), indent=2, ensure_ascii=False))
+        if cloud_mode():
+            cfg.host = "0.0.0.0"
+            cfg.port = int(os.environ.get("PORT") or cfg.port)
+            for k in ("max_observed_spot", "max_observed_futures"):
+                v = os.environ.get("MEXCSIM_" + k.upper())
+                if v:
+                    setattr(cfg, k, int(v))
         cfg.validate()
         return cfg
 
     def validate(self) -> None:
         if not (1 <= self.port <= 65535):
             raise ValueError("Puerto inválido en config.json")
-        if self.host not in ("127.0.0.1", "localhost", "::1"):
+        if self.host not in ("127.0.0.1", "localhost", "::1") and not (cloud_mode() and self.host == "0.0.0.0"):
             raise ValueError("Por seguridad el dashboard solo escucha en la máquina local (host 127.0.0.1)")
         for k in ("max_observed_spot", "max_observed_futures"):
             if not (0 <= getattr(self, k) <= 400):
@@ -160,7 +173,11 @@ def set_token(paths: Paths, tok: str) -> str:
 
 def load_or_create_token(paths: Paths) -> str:
     """Clave del dashboard. El operador puede fijar la suya (mínimo 8 caracteres)
-    con `python -m mexcsim --nueva-clave`. utf-8-sig tolera la marca BOM del Bloc de notas."""
+    con `python -m mexcsim --nueva-clave`. utf-8-sig tolera la marca BOM del Bloc de notas.
+    En la nube la clave llega en la variable de entorno MEXCSIM_CLAVE (secreto del proveedor)."""
+    env = os.environ.get("MEXCSIM_CLAVE")
+    if env:
+        return validate_token(env)
     if paths.token.exists():
         try:
             return validate_token(paths.token.read_text(encoding="utf-8-sig"))

@@ -33,31 +33,65 @@ SESSION_COOKIE = "mexcsim_sesion"
 SESSION_TTL = 7 * 86400
 
 
+OPERADOR, LECTOR = "operador", "lector"
+
+
 class Auth:
-    def __init__(self, token: str):
+    """Sesiones en memoria. Rol «operador» (clave principal, control total) o «lector»
+    (link de invitado: solo consulta; el servidor rechaza cualquier cambio)."""
+
+    def __init__(self, token: str, guest_key: str | None = None):
         self.token = token
-        self.sessions: dict[str, float] = {}
+        self.guest_key = guest_key
+        self.sessions: dict[str, tuple[float, str]] = {}
         self.nonces: dict[str, float] = {}
         self.failures: list[float] = []
 
-    def check_token(self, t: str) -> bool:
+    def _check(self, t: str, secret: str) -> bool:
         now = time.time()
         self.failures = [f for f in self.failures if now - f < 60]
         if len(self.failures) >= 5:
             raise HTTPException(429, "Demasiados intentos fallidos; espera un minuto")
-        ok = hmac.compare_digest((t or "").strip().encode(), self.token.encode())
+        ok = hmac.compare_digest((t or "").strip().encode(), secret.encode())
         if not ok:
             self.failures.append(now)
         return ok
 
-    def new_session(self) -> str:
+    def check_token(self, t: str) -> bool:
+        return self._check(t, self.token)
+
+    def check_guest(self, t: str) -> bool:
+        return bool(self.guest_key) and self._check(t, self.guest_key)
+
+    def new_session(self, role: str = OPERADOR) -> str:
         sid = secrets.token_urlsafe(32)
-        self.sessions[sid] = time.time() + SESSION_TTL
+        self.sessions[sid] = (time.time() + SESSION_TTL, role)
         return sid
 
+    def role(self, sid: str | None) -> str | None:
+        s = self.sessions.get(sid or "")
+        return s[1] if s and s[0] > time.time() else None
+
     def valid(self, sid: str | None) -> bool:
-        exp = self.sessions.get(sid or "")
-        return bool(exp and exp > time.time())
+        return self.role(sid) is not None
+
+
+def allowed_hosts() -> set[str]:
+    """Hosts aceptados (defensa contra DNS rebinding). Localmente solo la máquina propia;
+    en la nube se añaden el dominio público del proveedor y los de MEXCSIM_HOSTS."""
+    hosts = {"127.0.0.1", "localhost", "[::1]", "testserver"}
+    extra = [os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")] + os.environ.get("MEXCSIM_HOSTS", "").split(",")
+    hosts.update(h.strip().lower() for h in extra if h.strip())
+    return hosts
+
+
+def guest_key_from_env() -> str | None:
+    k = (os.environ.get("MEXCSIM_CLAVE_LECTOR") or "").strip()
+    if not k:
+        return None
+    if len(k) < 16:
+        raise ValueError("MEXCSIM_CLAVE_LECTOR debe tener al menos 16 caracteres")
+    return k
 
 
 def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engine: Engine | None = None,
@@ -67,8 +101,52 @@ def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engi
         paths = Paths(default_data_dir())
     paths.ensure()
     cfg = cfg or SystemConfig.load(paths.system_config)
-    auth = Auth(load_or_create_token(paths))
+    auth = Auth(load_or_create_token(paths), guest_key_from_env())
+    hosts = allowed_hosts()
     state = {"engine": engine, "shutdown": None, "candle_cache": {}}
+
+    def apply_settings(e: Engine, group: str, body: dict, actor: str = "operador") -> tuple[dict, list]:
+        spec = {"riesgo": RISK_FIELDS, "politica": POLICY_FIELDS, "aprendizaje": ML_FIELDS}.get(group)
+        if not spec:
+            raise HTTPException(404, "Grupo desconocido")
+        try:
+            vals = validate_params(body, spec)
+        except ValueError as ex:
+            raise HTTPException(422, str(ex))
+        msg = []
+        if group == "riesgo":
+            try:
+                if not e.broker.accounts_exist():
+                    e.broker.init_accounts(D(vals["capital_inicial"]), D(vals["fraccion_spot"]))
+                    msg.append("Cuentas virtuales creadas")
+                else:
+                    prev = e.db.get_setting("riesgo") or {}
+                    if prev.get("capital_inicial") != vals["capital_inicial"] or prev.get("fraccion_spot") != vals["fraccion_spot"]:
+                        e.broker.adjust_capital(D(vals["capital_inicial"]), D(vals["fraccion_spot"]))
+                        msg.append("Capital ajustado con asientos trazables")
+            except SimError as ex:
+                raise HTTPException(409, str(ex))
+        if group == "politica" and vals["politica"] in ("modelo", "hibrida") and not e.models.selected and e.trading == "activas":
+            raise HTTPException(409, "No hay modelo seleccionado para esa política mientras operas")
+        e.db.set_setting(group, vals, actor=actor)
+        e.db.log("configuracion", f"Parámetros de {group} guardados por {actor}", data=vals)
+        if group == "riesgo":
+            e.last_universe_ts = 0
+        return vals, msg
+
+    def bootstrap(e: Engine) -> None:
+        """Arranque desatendido (nube): MEXCSIM_ARRANQUE apunta a un JSON versionado con los
+        parámetros que la operadora eligió. Solo actúa si la base aún no tiene parámetros."""
+        src = os.environ.get("MEXCSIM_ARRANQUE")
+        if not src or e.db.get_setting("riesgo"):
+            return
+        p = Path(src) if Path(src).is_absolute() else Path(__file__).resolve().parent.parent / src
+        conf = json.loads(p.read_text(encoding="utf-8"))
+        for group in ("riesgo", "politica", "aprendizaje"):
+            if group in conf:
+                apply_settings(e, group, conf[group], actor="arranque_nube")
+        for action in conf.get("acciones", []):
+            e.control(action, actor="arranque_nube")
 
     @asynccontextmanager
     async def lifespan(app):
@@ -80,6 +158,7 @@ def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engi
             await state["engine"].start()
             atomic_write_text(paths.instance, json.dumps({"pid": os.getpid(), "port": cfg.port,
                                                          "inicio": now_ms(), **state["engine"].version}))
+        bootstrap(state["engine"])
         yield
         if start_engine:
             await state["engine"].stop(clean=True)
@@ -95,19 +174,25 @@ def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engi
     def E() -> Engine:
         return state["engine"]
 
-    PUBLIC = ("/api/health", "/api/auth/login", "/api/auth/once", "/auth/once/", "/login", "/static/", "/favicon")
+    PUBLIC = ("/api/health", "/api/auth/login", "/api/auth/once", "/auth/once/", "/ver/", "/login", "/static/", "/favicon")
 
     @app.middleware("http")
     async def security(request: Request, call_next):
-        host = (request.headers.get("host") or "").split(":")[0]
-        if host not in ("127.0.0.1", "localhost", "[::1]", "testserver"):
-            return JSONResponse({"detail": "Host no permitido"}, 403)
         path = request.url.path
+        host = (request.headers.get("host") or "").lower()
+        host = host[:host.find("]") + 1] if host.startswith("[") else host.split(":")[0]
+        # /api/health queda fuera para la comprobación de salud del proveedor (no expone datos).
+        if host not in hosts and path != "/api/health":
+            return JSONResponse({"detail": "Host no permitido"}, 403)
         if not any(path.startswith(p) for p in PUBLIC) and path != "/":
-            if not auth.valid(request.cookies.get(SESSION_COOKIE)):
+            role = auth.role(request.cookies.get(SESSION_COOKIE))
+            if not role:
                 return JSONResponse({"detail": "No autenticado"}, 401)
-            if request.method in ("POST", "PUT", "DELETE") and request.headers.get("x-mexcsim") != "1":
-                return JSONResponse({"detail": "Falta la cabecera de protección CSRF"}, 403)
+            if request.method in ("POST", "PUT", "DELETE", "PATCH"):
+                if request.headers.get("x-mexcsim") != "1":
+                    return JSONResponse({"detail": "Falta la cabecera de protección CSRF"}, 403)
+                if role == LECTOR and path != "/api/auth/logout":
+                    return JSONResponse({"detail": "Modo solo lectura: este acceso no puede modificar el sistema"}, 403)
         resp = await call_next(request)
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
@@ -118,16 +203,33 @@ def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engi
         return resp
 
     # ------------------------------------------------------------------ auth
-    def _set_cookie(resp, sid):
-        resp.set_cookie(SESSION_COOKIE, sid, httponly=True, samesite="strict", max_age=SESSION_TTL, path="/")
+    def _set_cookie(resp, sid, request: Request | None = None):
+        # Lax (no Strict) para que el link abierto desde correo/Teams conserve la sesión tras la
+        # redirección; los cambios siguen protegidos por la cabecera X-MexcSim. Secure si llega por HTTPS.
+        https = bool(request) and (request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https")
+        resp.set_cookie(SESSION_COOKIE, sid, httponly=True, samesite="lax", secure=https, max_age=SESSION_TTL, path="/")
 
     @app.post("/api/auth/login")
-    async def login(body: dict):
+    async def login(body: dict, request: Request):
         if not auth.check_token(str(body.get("token", ""))):
             raise HTTPException(401, "Clave de acceso incorrecta")
         resp = JSONResponse({"ok": True})
-        _set_cookie(resp, auth.new_session())
+        _set_cookie(resp, auth.new_session(), request)
         return resp
+
+    @app.get("/ver/{clave:path}")
+    async def guest_entry(clave: str, request: Request):
+        """Link de invitado (solo lectura): https://<dominio>/ver/<MEXCSIM_CLAVE_LECTOR>.
+        `:path` admite claves con «/» (las que genera Render están en base64)."""
+        if not auth.check_guest(clave):
+            return RedirectResponse("/login", 303)
+        resp = RedirectResponse("/", 303)
+        _set_cookie(resp, auth.new_session(LECTOR), request)
+        return resp
+
+    @app.get("/api/auth/yo")
+    async def whoami(request: Request):
+        return {"rol": auth.role(request.cookies.get(SESSION_COOKIE))}
 
     @app.post("/api/auth/once")
     async def once(request: Request):
@@ -139,12 +241,12 @@ def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engi
         return {"nonce": n}
 
     @app.get("/auth/once/{nonce}")
-    async def once_use(nonce: str):
+    async def once_use(nonce: str, request: Request):
         exp = auth.nonces.pop(nonce, None)
         if not exp or exp < time.time():
             return RedirectResponse("/login", 303)
         resp = RedirectResponse("/", 303)
-        _set_cookie(resp, auth.new_session())
+        _set_cookie(resp, auth.new_session(), request)
         return resp
 
     @app.post("/api/auth/logout")
@@ -233,33 +335,7 @@ def create_app(paths: Paths | None = None, cfg: SystemConfig | None = None, engi
 
     @app.put("/api/settings/{group}")
     async def put_settings(group: str, body: dict):
-        e = E()
-        spec = {"riesgo": RISK_FIELDS, "politica": POLICY_FIELDS, "aprendizaje": ML_FIELDS}.get(group)
-        if not spec:
-            raise HTTPException(404, "Grupo desconocido")
-        try:
-            vals = validate_params(body, spec)
-        except ValueError as ex:
-            raise HTTPException(422, str(ex))
-        msg = []
-        if group == "riesgo":
-            try:
-                if not e.broker.accounts_exist():
-                    e.broker.init_accounts(D(vals["capital_inicial"]), D(vals["fraccion_spot"]))
-                    msg.append("Cuentas virtuales creadas")
-                else:
-                    prev = e.db.get_setting("riesgo") or {}
-                    if prev.get("capital_inicial") != vals["capital_inicial"] or prev.get("fraccion_spot") != vals["fraccion_spot"]:
-                        e.broker.adjust_capital(D(vals["capital_inicial"]), D(vals["fraccion_spot"]))
-                        msg.append("Capital ajustado con asientos trazables")
-            except SimError as ex:
-                raise HTTPException(409, str(ex))
-        if group == "politica" and vals["politica"] in ("modelo", "hibrida") and not e.models.selected and e.trading == "activas":
-            raise HTTPException(409, "No hay modelo seleccionado para esa política mientras operas")
-        e.db.set_setting(group, vals)
-        e.db.log("configuracion", f"Parámetros de {group} guardados por el operador", data=vals)
-        if group == "riesgo":
-            e.last_universe_ts = 0
+        vals, msg = apply_settings(E(), group, body)
         return {"ok": True, "valores": vals, "mensajes": msg}
 
     # ------------------------------------------------------------- controles

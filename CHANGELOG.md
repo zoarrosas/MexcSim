@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Cada versión tiene su etiqueta Git (`git tag`).
 
+## [1.3.0] — 2026-11-27 · Acceso en la nube
+
+### Añadido
+- Modo nube (`MEXCSIM_NUBE=1`) y `render.yaml` para desplegar en Render desde GitHub.
+- Link de invitado `/ver/<clave>` con sesión de **solo lectura**: el servidor rechaza cualquier cambio (403) y la interfaz muestra «Solo lectura» y oculta los controles.
+- Arranque desatendido con `deploy/arranque_nube.json` (parámetros de la demostración) cuando la base está vacía.
+- Claves por variable de entorno (`MEXCSIM_CLAVE`, `MEXCSIM_CLAVE_LECTOR`) y hosts permitidos del proveedor.
+- 6 pruebas nuevas (`tests/test_nube.py`).
+
+### Cambiado
+- La cookie de sesión pasa de SameSite=Strict a Lax, para que el link abierto desde correo o Teams conserve la sesión. Lleva Secure en HTTPS y los cambios siguen exigiendo la cabecera anti-CSRF.
+
 ## [1.2.0] — 2026-11-26 · Alineación con la rúbrica
 
 ### Añadido

@@ -17,7 +17,7 @@
 3. [Evidencia: datos reales, operaciones y PnL](#3-evidencia-datos-reales-operaciones-y-pnl)
 4. [Funcionalidades](#4-funcionalidades)
 5. [Arquitectura](#5-arquitectura) · [5.1 Flujos REST y WebSocket](#51-separación-frontend--backendgateway--broker-con-flujos-rest-y-websocket)
-6. [Instalación y arranque](#6-instalación-y-arranque)
+6. [Instalación y arranque](#6-instalación-y-arranque) · [6.1 Acceso en la nube (link de solo lectura)](#61-acceso-en-la-nube-link-de-solo-lectura)
 7. [Uso del dashboard](#7-uso-del-dashboard)
 8. [Políticas de decisión y riesgo](#8-políticas-de-decisión-y-riesgo)
 9. [Simulador y contabilidad](#9-simulador-y-contabilidad)
@@ -45,7 +45,7 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 | **Problema** | Probar estrategias de trading sin arriesgar dinero y con resultados creíbles: datos reales, costos reales y decisiones trazables. |
 | **Solución** | Un motor local que usa datos públicos reales, registra cada decisión con sus motivos y simula la ejecución con contabilidad exacta. |
 | **Diferenciadores** | Ejecución contra el libro real; contabilidad decimal con invariantes verificados; decisiones idénticas en interfaz y motor; ML con validación cronológica y controles de aceptación; recuperación tras reinicios sin duplicar operaciones. |
-| **Estado** | Versión **1.2.0**, operativa y verificada con datos reales de MEXC (ver [sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)). |
+| **Estado** | Versión **1.3.0**, operativa y verificada con datos reales de MEXC (ver [sección 3](#3-evidencia-datos-reales-operaciones-y-pnl)). |
 | **Presentación** | Presentación ejecutiva de 14 diapositivas entregada junto con este repositorio. |
 
 ## 2. Versiones y avances
@@ -59,6 +59,7 @@ MexcSim observa en tiempo real cientos de instrumentos de MEXC, decide cuándo e
 | **1.1.0** | 2026-11-26 | `17507b8` | Exportación de evidencia (operaciones y PnL), README completo, CHANGELOG, presentación ejecutiva. |
 | **1.1.1** | 2026-11-26 | `c402dde` | Clave de acceso propia, listado de activos desde PowerShell, mensajes claros en formularios, evidencia del bot del operador. |
 | **1.2.0** | 2026-11-26 | etiqueta `v1.2.0` | Alineación con la rúbrica: indicadores EMA en la gráfica, estados de carga y error, diagrama de flujos REST/WebSocket, autoevaluación por criterio. |
+| **1.3.0** | 2026-11-27 | etiqueta `v1.3.0` | Acceso en la nube (Render) con link de solo lectura para invitados, arranque desatendido con los parámetros de la demostración. |
 
 El detalle de cada versión está en [CHANGELOG.md](CHANGELOG.md). Cada versión tiene su etiqueta Git:
 
@@ -331,6 +332,27 @@ La primera arranca en primer plano mostrando los registros; la segunda usa otra 
 
 **Para apagar:** en el dashboard, Mercado → Pausar entradas o Preparar cierre → Apagar sistema.
 
+### 6.1 Acceso en la nube (link de solo lectura)
+
+Para que otra persona (por ejemplo, el profesor) abra el dashboard sin instalar nada, MexcSim puede correr en [Render](https://render.com) con `render.yaml`:
+
+1. En Render: **New → Blueprint**, elegir este repositorio y confirmar. Render instala, arranca y genera dos claves secretas.
+2. En el servicio **mexcsim → Environment**, copiar el valor de `MEXCSIM_CLAVE_LECTOR`.
+3. El link para compartir es `https://<dominio>.onrender.com/ver/<MEXCSIM_CLAVE_LECTOR>`.
+
+| Acceso | Cómo se entra | Qué puede hacer |
+|---|---|---|
+| **Lector** | Link `/ver/<clave de lector>` | Ver todas las vistas, gráficas, cartera, históricos y estado. No puede cambiar nada: el servidor responde 403 a cualquier cambio y la interfaz muestra «Solo lectura». |
+| **Operadora** | `/login` con `MEXCSIM_CLAVE` | Control total, igual que en local. |
+
+Cómo funciona el modo nube (`MEXCSIM_NUBE=1`; sin esa variable, todo sigue limitado a `127.0.0.1`):
+
+- escucha en `0.0.0.0:$PORT` detrás del HTTPS de Render y acepta solo su dominio público (`RENDER_EXTERNAL_HOSTNAME`);
+- al arrancar con la base vacía aplica `deploy/arranque_nube.json` (los mismos parámetros de la sección 3.1) e inicia observación y operaciones simuladas;
+- observa hasta 30 instrumentos por mercado para caber en los 512 MB del plan gratuito.
+
+**Limitaciones del plan gratuito:** el servicio se duerme tras 15 minutos sin visitas y tarda alrededor de un minuto en despertar. No conserva disco, así que cada arranque empieza con datos nuevos: el historial completo de la demostración está en `docs/evidencia_operador/`.
+
 ## 7. Uso del dashboard
 
 | Vista | Para qué sirve |
@@ -459,7 +481,8 @@ Evidencia y fallos corregidos en [docs/PRUEBAS.md](docs/PRUEBAS.md).
 ## 15. Seguridad
 
 - Sin capacidad de operar con dinero real: no hay claves, firmas ni endpoints privados.
-- El dashboard escucha solo en `127.0.0.1`, con clave local (`auth_token.txt`, fuera de Git), cookie HttpOnly SameSite=Strict, cabecera anti-CSRF, validación del encabezado Host, CSP estricta y límite de intentos.
+- Localmente, el dashboard escucha solo en `127.0.0.1`, con clave local (`auth_token.txt`, fuera de Git), cookie HttpOnly SameSite=Lax (Secure en HTTPS), cabecera anti-CSRF, validación del encabezado Host, CSP estricta y límite de intentos.
+- En la nube, las claves son secretos del proveedor (no están en Git) y el link de invitado crea sesiones de **solo lectura**: el servidor rechaza cualquier cambio, no solo la interfaz.
 - Los parámetros se validan en el servidor.
 - Base de datos, modelos, registros y clave quedan fuera del repositorio (`.gitignore`).
 

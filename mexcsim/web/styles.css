@@ -142,3 +142,12 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .bar > span { display: block; height: 100%; background: var(--acc); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Acceso de invitado (solo lectura): se ocultan los controles que modifican el sistema.
+   Es solo presentación; el servidor rechaza igualmente cualquier cambio con 403. */
+.ro-badge { border-color: #6a5a24; color: #e8c766; }
+body.solo-lectura [data-ctl], body.solo-lectura [data-mact], body.solo-lectura [data-close],
+body.solo-lectura [data-cancel], body.solo-lectura #go-risk, body.solo-lectura #go-policy,
+body.solo-lectura #save-riesgo, body.solo-lectura #save-politica, body.solo-lectura #save-aprendizaje,
+body.solo-lectura #ml-unsel, body.solo-lectura #t-close { display: none !important; }
+body.solo-lectura .form input, body.solo-lectura .form select { pointer-events: none; opacity: .7; }

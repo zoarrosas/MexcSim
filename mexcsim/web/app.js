@@ -554,6 +554,10 @@
   }
   async function tick() { await refreshSummary(); await refreshView(false); }
   (async function init() {
+    try {
+      const yo = await api("/api/auth/yo");
+      if (yo.rol === "lector") { document.body.classList.add("solo-lectura"); $("ro-badge").hidden = false; }
+    } catch (e) {}
     await loadSettings();
     await refreshSummary();
     await refreshView(true);

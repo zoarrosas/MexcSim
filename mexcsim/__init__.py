@@ -4,4 +4,4 @@ El sistema no contiene código capaz de firmar ni enviar órdenes a MEXC: solo u
 endpoints públicos de datos de mercado. Todas las órdenes son simuladas localmente.
 """
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

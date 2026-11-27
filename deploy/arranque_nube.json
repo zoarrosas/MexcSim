@@ -1,0 +1,26 @@
+{
+  "_nota": "Parámetros que eligió la operadora para la demostración (los mismos de docs/evidencia_operador). Solo se aplican en la nube, al arrancar con la base vacía.",
+  "riesgo": {
+    "capital_inicial": "1000",
+    "fraccion_spot": "0.5",
+    "presupuesto_entrada": "50",
+    "max_posiciones": 12,
+    "stop_pct": "0.6",
+    "objetivo_pct": "0.9",
+    "max_minutos": 45,
+    "apalancamiento": 3,
+    "permitir_cortos": true,
+    "limite_perdida_diaria": "60",
+    "max_exposicion_instrumento": "60",
+    "max_exposicion_subyacente": "100",
+    "max_deslizamiento_pct": "0.3"
+  },
+  "politica": {
+    "politica": "reglas_tendencia_v1",
+    "mercados": "ambos",
+    "enfriamiento_min": 10,
+    "umbral_modelo": "0.58",
+    "al_reabrir": "reanudar"
+  },
+  "acciones": ["observacion_iniciar", "operaciones_iniciar"]
+}
